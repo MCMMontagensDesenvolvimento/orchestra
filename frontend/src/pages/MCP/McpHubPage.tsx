@@ -1,7 +1,17 @@
+/* ORCHESTRA IA - Etapa 08.3.3 */
+import './mcp-dialogs.css';
+import { OrchestraDialog, OrchestraDialogHeader, OrchestraDialogBody, OrchestraDialogFooter, OrchestraConfirmDialog } from '@/components/shared/OrchestraDialog';
+import { Server as OrchestraMcpIcon14, Pencil as OrchestraMcpIcon15, Archive as OrchestraMcpIcon16 } from 'lucide-react';
+
+/* ORCHESTRA IA - Etapa 06.1 */
+import './mcp-hub.css';
+import mcpHubHeroArtwork from '@/assets/brand/orchestra-ai-hero.svg';
+import { OrchestraPageBanner } from '@/components/shared/OrchestraPageBanner';
+import { FilterTabs } from '@/components/shared/FilterTabs';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shared/AppShell';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { moduleIcons } from '@/components/shared/module-icons';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
@@ -10,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -158,7 +168,7 @@ export default function McpHubPage() {
   const [servers, setServers] = useState<McpServer[]>(mockMcpServers);
   useEffect(() => { setServers(mockMcpServers); }, [mockMcpServers]);
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'card'>('card');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterRisk, setFilterRisk] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
@@ -449,7 +459,7 @@ export default function McpHubPage() {
         <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="h-4 w-4" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-        <DropdownMenuItem onClick={() => navigate(`/app/mcp/${server.id}`)}><Eye className="h-4 w-4 mr-2" />Detalhes</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate(`/mcp/${server.id}`)}><Eye className="h-4 w-4 mr-2" />Detalhes</DropdownMenuItem>
         {isGovernedLocalDemo(server) ? (
           <DropdownMenuItem disabled><Lock className="h-4 w-4 mr-2" />Catálogo protegido pelo seed</DropdownMenuItem>
         ) : (
@@ -469,13 +479,47 @@ export default function McpHubPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 animate-fade-in">
-        <PageHeader
+      <div className="animate-fade-in orchestra-front-page orchestra-mcp-hub">
+        <OrchestraPageBanner
+          labelledBy="mcp-hub-title"
+          variant="institutional"
           title="MCP Hub"
-          description="Catálogo governado de servidores MCP locais e remotos"
+          subtitle="Catálogo governado de servidores MCP locais e remotos"
+          icon={Server}
+          decoration={
+            <img
+              src={mcpHubHeroArtwork}
+              className="orchestra-banner-artwork"
+              alt=""
+              aria-hidden="true"
+              width={336}
+              height={292}
+            />
+          }
         />
 
-        <div className="flex gap-3 rounded-lg border border-warning/30 bg-warning/5 p-4">
+        <div className="mcp-hub-content">
+
+        {/* KPIs */}
+        <div className="mcp-hub-kpis">
+          {[
+            { icon: Server, label: 'Servidores', value: stats.total, sub: `${stats.active} ${stats.active === 1 ? 'ativo' : 'ativos'}` },
+            { icon: Wrench, label: 'Ferramentas', value: stats.totalTools },
+            { icon: Link2, label: 'Vínculos', value: stats.totalBindings },
+            { icon: Shield, label: 'Aprovações', value: mockMcpTools.filter(t => t.requiresApproval).length, sub: 'requerem aprovação' },
+          ].map((kpi, i) => (
+            <div key={i} className="mcp-hub-kpi">
+              <div className="mcp-hub-kpi-label">
+                <kpi.icon className="h-3.5 w-3.5" />
+                <span className="text-xs">{kpi.label}</span>
+              </div>
+              <p className="mcp-hub-kpi-value">{typeof kpi.value === 'number' ? kpi.value.toLocaleString('pt-BR', { maximumFractionDigits: 20 }) : kpi.value}</p>
+              {kpi.sub && <p className="text-[10px] text-muted-foreground">{kpi.sub}</p>}
+            </div>
+          ))}
+        </div>
+
+        <div className="mcp-hub-governance rounded-lg border border-warning/30 bg-warning/5">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div>
             <p className="text-sm font-medium">MCP governado · descoberta remota disponível e execução bloqueada</p>
@@ -483,49 +527,63 @@ export default function McpHubPage() {
           </div>
         </div>
 
-        {/* KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { icon: Server, label: 'Servidores', value: stats.total, sub: `${stats.active} ativos` },
-            { icon: Wrench, label: 'Ferramentas', value: stats.totalTools },
-            { icon: Link2, label: 'Vínculos', value: stats.totalBindings },
-            { icon: Shield, label: 'Aprovações', value: mockMcpTools.filter(t => t.requiresApproval).length, sub: 'requerem aprovação' },
-          ].map((kpi, i) => (
-            <div key={i} className="rounded-lg border bg-card p-4">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <kpi.icon className="h-3.5 w-3.5" />
-                <span className="text-xs">{kpi.label}</span>
-              </div>
-              <p className="text-2xl font-bold">{kpi.value}</p>
-              {kpi.sub && <p className="text-[10px] text-muted-foreground">{kpi.sub}</p>}
-            </div>
-          ))}
-        </div>
-
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-1.5 flex-1 max-w-md">
+        <div className="mcp-hub-toolbar">
+          <div className="mcp-hub-search orchestra-search-field">
             <Search className="h-3.5 w-3.5 text-muted-foreground" />
-            <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar servidores..." className="bg-transparent text-sm outline-none w-full" />
+            <input type="text" value={search} onChange={e => setSearch(e.target.value)} aria-label="Buscar servidores" placeholder="Buscar servidores..." className="bg-transparent text-sm outline-none w-full" />
           </div>
-          <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}>
+          <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
             <Filter className="h-3.5 w-3.5 mr-1" />Filtros
             {hasActiveFilters && <span className="ml-1 h-2 w-2 rounded-full bg-primary" />}
           </Button>
           {hasActiveFilters && <Button variant="ghost" size="sm" onClick={() => { setFilterStatus('all'); setFilterRisk('all'); setSearch(''); }}><X className="h-3.5 w-3.5 mr-1" />Limpar</Button>}
-          <div className="ml-auto flex items-center gap-1 rounded-md border p-0.5">
-            <Button variant={viewMode === 'table' ? 'default' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setViewMode('table')}><List className="h-3.5 w-3.5" /></Button>
-            <Button variant={viewMode === 'card' ? 'default' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setViewMode('card')}><LayoutGrid className="h-3.5 w-3.5" /></Button>
+          <div className="mcp-hub-view-switch">
+            <Button variant={viewMode === 'card' ? 'default' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setViewMode('card')} aria-label="Visualização em cards" aria-pressed={viewMode === 'card'}><LayoutGrid className="h-3.5 w-3.5" /></Button>
+            <Button variant={viewMode === 'table' ? 'default' : 'ghost'} size="icon" className="h-7 w-7" onClick={() => setViewMode('table')} aria-label="Visualização em tabela" aria-pressed={viewMode === 'table'}><List className="h-3.5 w-3.5" /></Button>
           </div>
         </div>
 
+        <div className="mcp-hub-status-filters">
+          <FilterTabs
+            ariaLabel="Filtrar servidores por status"
+            value={filterStatus}
+            onChange={setFilterStatus}
+            items={[
+              {
+                value: 'all',
+                label: 'Todos',
+                count: servers.length,
+              },
+              {
+                value: 'active',
+                label: 'Ativos',
+                count: servers.filter(
+                  server => server.status === 'active'
+                ).length,
+              },
+              {
+                value: 'disabled',
+                label: 'Desabilitados',
+                count: servers.filter(
+                  server => server.status === 'disabled'
+                ).length,
+              },
+              {
+                value: 'archived',
+                label: 'Arquivados',
+                count: servers.filter(
+                  server => server.status === 'archived'
+                ).length,
+              },
+            ]}
+          />
+          <p>Contagens dos registros carregados</p>
+        </div>
+
         {showFilters && (
-          <div className="flex gap-3 p-3 rounded-lg border bg-muted/30">
-            <div className="space-y-1"><Label className="text-xs">Status</Label>
-              <Select value={filterStatus} onValueChange={setFilterStatus}><SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="all">Todos</SelectItem><SelectItem value="active">Ativo</SelectItem><SelectItem value="disabled">Desabilitado</SelectItem><SelectItem value="archived">Arquivado</SelectItem></SelectContent>
-              </Select>
-            </div>
+          <div className="mcp-hub-advanced-filters">
+
             <div className="space-y-1"><Label className="text-xs">Risco</Label>
               <Select value={filterRisk} onValueChange={setFilterRisk}><SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="all">Todos</SelectItem><SelectItem value="low">Baixo</SelectItem><SelectItem value="medium">Médio</SelectItem><SelectItem value="high">Alto</SelectItem><SelectItem value="critical">Crítico</SelectItem></SelectContent>
@@ -549,7 +607,7 @@ export default function McpHubPage() {
         {filtered.length === 0 ? (
           <EmptyState icon={<Server className="h-6 w-6" />} title="Nenhum servidor encontrado para os filtros" description="Ajuste ou limpe os filtros para reencontrar os servidores MCP cadastrados." />
         ) : viewMode === 'table' ? (
-          <div className="rounded-lg border">
+          <div className="mcp-hub-table">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -567,10 +625,10 @@ export default function McpHubPage() {
               </TableHeader>
               <TableBody>
                 {filtered.map(server => (
-                  <TableRow key={server.id} className="cursor-pointer" onClick={() => navigate(`/app/mcp/${server.id}`)}>
+                  <TableRow key={server.id} className="cursor-pointer" onClick={() => navigate(`/mcp/${server.id}`)}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning/10 text-warning"><Server className="h-4 w-4" /></div>
+                        <div className="mcp-hub-table-icon"><Server className="h-4 w-4" /></div>
                         <div>
                           <p className="font-medium">{server.name}</p>
                           <p className="text-xs text-muted-foreground truncate max-w-[200px]">{server.description}</p>
@@ -593,12 +651,12 @@ export default function McpHubPage() {
             </Table>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mcp-hub-cards">
             {filtered.map(server => (
-              <div key={server.id} className="rounded-lg border bg-card p-5 hover:shadow-md transition-shadow cursor-pointer group" onClick={() => navigate(`/app/mcp/${server.id}`)}>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/10 text-warning"><Server className="h-5 w-5" /></div>
+              <div key={server.id} className="mcp-hub-card cursor-pointer group" onClick={() => navigate(`/mcp/${server.id}`)}>
+                <div className="mcp-hub-card-header">
+                  <div className="mcp-hub-card-identity">
+                    <div className="mcp-hub-card-icon"><Server className="h-5 w-5" /></div>
                     <div>
                       <h3 className="font-semibold group-hover:text-primary transition-colors">{server.name}</h3>
                       <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${riskColors[server.riskLevel]}`}>Risco {riskLevelLabel(server.riskLevel)}</span>
@@ -610,11 +668,11 @@ export default function McpHubPage() {
                     <ActionMenu server={server} />
                   </div>
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground line-clamp-2">{server.description}</p>
-                <div className="mt-2 text-xs text-muted-foreground flex items-center gap-2">
+                <p className="mcp-hub-card-description line-clamp-2">{server.description}</p>
+                <div className="mcp-hub-card-metadata">
                   <span>{authTypeLabel(server.authType)}</span><span>·</span><span>v{server.version}</span><span>·</span><span>{server.owner}</span>
                 </div>
-                <div className="mt-4 border-t pt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="mcp-hub-card-metrics">
                   <div><p className="text-lg font-bold">{server.toolCount}</p><p className="text-[10px] text-muted-foreground">Ferramentas</p></div>
                   <div><p className="text-lg font-bold">{server.resourceCount}</p><p className="text-[10px] text-muted-foreground">Recursos</p></div>
                   <div><p className="text-lg font-bold">{server.bindings}</p><p className="text-[10px] text-muted-foreground">Vínculos</p></div>
@@ -625,41 +683,62 @@ export default function McpHubPage() {
         )}
         </QueryState>
       </div>
+      </div>
 
-      {/* Create Dialog */}
+{/* Create Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Registrar Servidor MCP</DialogTitle><DialogDescription>Configure um novo servidor MCP para integração com assistentes.</DialogDescription></DialogHeader>
+        <OrchestraDialog
+          dialogSize="md"
+          className="mcp-module-dialog mcp-register-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Registrar Servidor MCP"
+            description={<>Configure um novo servidor MCP para integração com assistentes.</>}
+            icon={<OrchestraMcpIcon14 />}
+          />
+          <OrchestraDialogBody>
+
           <CreateFormFields />
-          <DialogFooter><Button variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button><Button onClick={() => { void handleCreate(); }} disabled={!formData.name || createMcpServerMutation.isPending}>Registrar</Button></DialogFooter>
-        </DialogContent>
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
+<Button variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button><Button onClick={() => { void handleCreate(); }} disabled={!formData.name || createMcpServerMutation.isPending}>Registrar</Button>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
 
       {/* Edit Dialog - Full featured with tabs */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Pencil className="h-4 w-4" />Editar Servidor MCP
-            </DialogTitle>
-            <DialogDescription>Configure todas as propriedades de "{selected?.name}".</DialogDescription>
-          </DialogHeader>
+        <OrchestraDialog
+          dialogSize="lg"
+          className="mcp-module-dialog mcp-edit-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Editar Servidor MCP"
+            description={<>Configure todas as propriedades de "{selected?.name}".</>}
+            icon={<OrchestraMcpIcon15 />}
+          />
+          <OrchestraDialogBody>
+
           <EditFormFields />
-          <DialogFooter>
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
+
             <Button variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
             <Button onClick={() => { void handleEdit(); }} disabled={!formData.name || updateMcpServerMutation.isPending}>Salvar Alterações</Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
 
       {/* Delete Dialog */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Arquivar Servidor MCP</DialogTitle>
-            <DialogDescription>Tem certeza que deseja arquivar "{selected?.name}"? Vínculos e políticas ficam preservados para auditoria.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter><Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancelar</Button><Button variant="destructive" onClick={() => { void handleDelete(); }} disabled={archiveMcpServerMutation.isPending}>Arquivar</Button></DialogFooter>
-        </DialogContent>
+        <OrchestraConfirmDialog
+          title="Arquivar Servidor MCP"
+          description={<>Tem certeza que deseja arquivar "{selected?.name}"? Vínculos e políticas ficam preservados para auditoria.</>}
+          icon={<OrchestraMcpIcon16 />}
+          tone="danger"
+        >
+<Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancelar</Button><Button variant="destructive" onClick={() => { void handleDelete(); }} disabled={archiveMcpServerMutation.isPending}>Arquivar</Button>
+        </OrchestraConfirmDialog>
       </Dialog>
     </AppShell>
   );

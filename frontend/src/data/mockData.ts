@@ -11,13 +11,13 @@ export const mockAssistants: Assistant[] = [
 ];
 
 export const mockAssistantVersions: AssistantVersion[] = [
-  { id: 'v1', assistantId: '1', version: '2.4.1', changelog: 'Ajuste na temperatura e atualização das políticas de férias 2026', author: 'Maria Silva', createdAt: '2026-03-08T10:00:00', status: 'published' },
-  { id: 'v2', assistantId: '1', version: '2.4.0', changelog: 'Adicionada integração com base de Benefícios Corporativos', author: 'Maria Silva', createdAt: '2026-02-20T14:00:00', status: 'archived' },
-  { id: 'v3', assistantId: '1', version: '2.3.0', changelog: 'Nova persona com tom mais acolhedor para temas sensíveis', author: 'Carlos Mendes', createdAt: '2026-01-15T09:00:00', status: 'archived' },
-  { id: 'v4', assistantId: '1', version: '2.2.0', changelog: 'Migração para GPT-4o como modelo principal', author: 'Fernando Alves', createdAt: '2025-12-01T11:00:00', status: 'archived' },
-  { id: 'v5', assistantId: '1', version: '2.1.0', changelog: 'Adicionada ferramenta get_employee_data com aprovação obrigatória', author: 'Maria Silva', createdAt: '2025-11-10T16:00:00', status: 'archived' },
-  { id: 'v6', assistantId: '3', version: '3.1.0', changelog: 'Integração com BI Analytics para dashboards em tempo real', author: 'Ana Rodrigues', createdAt: '2026-03-10T08:00:00', status: 'published' },
-  { id: 'v7', assistantId: '3', version: '3.0.0', changelog: 'Reformulação completa do prompt com novo formato de resposta', author: 'Ana Rodrigues', createdAt: '2026-02-01T10:00:00', status: 'archived' },
+  { id: 'v1', assistantId: '1', version: '2.4.1', changelog: 'Ajuste na temperatura e atualização das políticas de férias 2026', createdById: '1', author: 'Maria Silva', createdAt: '2026-03-08T10:00:00', status: 'published' },
+  { id: 'v2', assistantId: '1', version: '2.4.0', changelog: 'Adicionada integração com base de Benefícios Corporativos', createdById: '1', author: 'Maria Silva', createdAt: '2026-02-20T14:00:00', status: 'archived' },
+  { id: 'v3', assistantId: '1', version: '2.3.0', changelog: 'Nova persona com tom mais acolhedor para temas sensíveis', createdById: '2', author: 'Carlos Mendes', createdAt: '2026-01-15T09:00:00', status: 'archived' },
+  { id: 'v4', assistantId: '1', version: '2.2.0', changelog: 'Migração para GPT-4o como modelo principal', createdById: '6', author: 'Fernando Alves', createdAt: '2025-12-01T11:00:00', status: 'archived' },
+  { id: 'v5', assistantId: '1', version: '2.1.0', changelog: 'Adicionada ferramenta get_employee_data com aprovação obrigatória', createdById: '1', author: 'Maria Silva', createdAt: '2025-11-10T16:00:00', status: 'archived' },
+  { id: 'v6', assistantId: '3', version: '3.1.0', changelog: 'Integração com BI Analytics para dashboards em tempo real', createdById: '3', author: 'Ana Rodrigues', createdAt: '2026-03-10T08:00:00', status: 'published' },
+  { id: 'v7', assistantId: '3', version: '3.0.0', changelog: 'Reformulação completa do prompt com novo formato de resposta', createdById: '3', author: 'Ana Rodrigues', createdAt: '2026-02-01T10:00:00', status: 'archived' },
 ];
 
 export const mockAssistantFeedbacks: AssistantFeedback[] = [

@@ -70,7 +70,7 @@ describe('AppShell governance hardening', () => {
   it('opens the user menu without logging out and exposes logout only as an explicit action', async () => {
     render(
       <MemoryRouter>
-        <AppTopbar onToggleSidebar={vi.fn()} />
+        <AppTopbar mobileMenuTrigger={null} />
       </MemoryRouter>,
     );
 
@@ -92,7 +92,7 @@ describe('AppShell governance hardening', () => {
   it('removes search and notification placeholders and preserves workspace in the user menu', async () => {
     render(
       <MemoryRouter>
-        <AppTopbar onToggleSidebar={vi.fn()} />
+        <AppTopbar mobileMenuTrigger={null} />
       </MemoryRouter>,
     );
 
@@ -113,7 +113,7 @@ describe('AppShell governance hardening', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/app/chat']}>
+      <MemoryRouter initialEntries={['/chat']}>
         <AppShell><div>Conteúdo</div></AppShell>
       </MemoryRouter>,
     );
@@ -145,5 +145,43 @@ describe('AppShell governance hardening', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Colapsar sidebar' })).toBeInTheDocument();
+  });
+
+  it('names the mobile navigation dialog and restores focus to its trigger', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <AppShell><div>Conteúdo</div></AppShell>
+      </MemoryRouter>,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Abrir menu' });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Menu do Orchestra' });
+    expect(dialog).toContainElement(screen.getByRole('link', { name: 'Início' }));
+    expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Fechar menu' })).toBeInTheDocument();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('keeps the expanded logo proportional and exposes a tooltip when the sidebar is collapsed', () => {
+    render(
+      <MemoryRouter>
+        <AppShell><div>Conteúdo</div></AppShell>
+      </MemoryRouter>,
+    );
+
+    const [sidebarLogo] = screen.getAllByRole('img', { name: 'Orchestra IA' });
+    expect(sidebarLogo).toHaveAttribute('width', '2048');
+    expect(sidebarLogo).toHaveAttribute('height', '282');
+    expect(sidebarLogo.parentElement?.style.aspectRatio).toBe('2048 / 282');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Colapsar sidebar' }));
+    expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('title', 'Início');
+    expect(sidebarLogo.parentElement?.style.aspectRatio).toBe('296 / 282');
   });
 });

@@ -1,0 +1,140 @@
+/* ORCHESTRA IA - Etapa 08.3.3 */
+
+/* Formularios MCP */
+
+.mcp-module-dialog
+.orchestra-dialog-body
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+
+.mcp-module-dialog
+.orchestra-dialog-body button[role="combobox"] {
+  min-width: 0;
+  min-height: var(--orchestra-form-control-height);
+  border-radius: var(--orchestra-form-control-radius);
+}
+
+.mcp-module-dialog
+.orchestra-dialog-body button[role="combobox"] {
+  width: 100%;
+}
+
+.mcp-module-dialog
+.orchestra-dialog-body button[role="combobox"] > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-module-dialog
+.orchestra-dialog-body textarea {
+  min-height: 76px;
+  border-radius: 9px;
+  resize: vertical;
+}
+
+.mcp-module-dialog
+.orchestra-dialog-body label {
+  font-weight: 500;
+}
+
+.mcp-module-dialog
+.orchestra-dialog-body .grid > div {
+  min-width: 0;
+}
+
+.mcp-module-dialog
+.orchestra-dialog-body code {
+  overflow-wrap: anywhere;
+}
+
+
+/* Governanca */
+
+:is(
+  .mcp-approval-dialog,
+  .mcp-materialization-dialog
+)
+.orchestra-dialog-header-icon {
+  background: hsl(var(--warning) / 0.12);
+  color: hsl(var(--warning-ink));
+}
+
+:is(
+  .mcp-approval-dialog,
+  .mcp-materialization-dialog
+)
+.orchestra-dialog-body .bg-muted\/30 {
+  padding: 18px;
+  border-radius: 12px;
+  background: hsl(var(--muted) / 0.35);
+  overflow-wrap: anywhere;
+}
+
+:is(
+  .mcp-approval-dialog,
+  .mcp-materialization-dialog
+)
+.orchestra-dialog-body .justify-between > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(
+  .mcp-approval-dialog,
+  .mcp-materialization-dialog
+)
+.orchestra-dialog-body label:has([role="switch"]) {
+  padding: 14px;
+  border: 1px solid hsl(var(--warning) / 0.30);
+  border-radius: 10px;
+  background: hsl(var(--warning) / 0.055);
+}
+
+.mcp-approval-dialog
+.orchestra-dialog-body textarea {
+  min-height: 105px;
+}
+
+
+/* Schemas e ferramentas */
+
+.mcp-tool-dialog
+.orchestra-dialog-body textarea.font-mono {
+  min-height: 150px;
+  font-size: 0.75rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.mcp-tool-dialog
+.orchestra-dialog-body label:has([role="switch"]),
+
+.mcp-tool-dialog
+.orchestra-dialog-body .border-success\/30 {
+  padding: 14px;
+  border-radius: 10px;
+}
+
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+  .mcp-module-dialog
+  .orchestra-dialog-body .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mcp-module-dialog
+  .orchestra-dialog-body .grid-cols-2 > .col-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .mcp-module-dialog
+  .orchestra-dialog-footer > button {
+    height: auto;
+    min-height: 42px;
+    padding-block: 9px;
+    white-space: normal;
+  }
+}

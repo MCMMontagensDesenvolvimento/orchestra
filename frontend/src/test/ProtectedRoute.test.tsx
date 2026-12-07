@@ -25,11 +25,11 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 
 function renderProtectedRoute() {
   return render(
-    <MemoryRouter initialEntries={['/app/private']}>
+    <MemoryRouter initialEntries={['/private']}>
       <Routes>
         <Route path="/login" element={<div>Login requerido</div>} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/app/private" element={<div>Conteudo protegido</div>} />
+          <Route path="/private" element={<div>Conteudo protegido</div>} />
         </Route>
       </Routes>
     </MemoryRouter>,

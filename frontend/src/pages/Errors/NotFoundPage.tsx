@@ -16,8 +16,8 @@ export default function NotFoundPage() {
           Não encontramos <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{location.pathname}</code>. Ela pode ter sido movida ou nunca existiu.
         </p>
         <div className="mt-5 flex gap-2">
-          <Button asChild variant="outline"><Link to="/app/dashboard">Dashboard</Link></Button>
-          <Button asChild><Link to="/app/assistants">Ver assistentes</Link></Button>
+          <Button asChild variant="outline"><Link to="/dashboard">Dashboard</Link></Button>
+          <Button asChild><Link to="/assistants">Ver assistentes</Link></Button>
         </div>
       </div>
     </div>

@@ -1,0 +1,1518 @@
+/*
+ * ORCHESTRA IA - Etapa 05.1
+ * Wizard de criacao e edicao de assistentes.
+ * Estilos exclusivos desta interface.
+ */
+
+.orchestra-assistant-wizard {
+  --wizard-accent: hsl(var(--primary));
+  --wizard-ink: hsl(var(--primary-ink, 16 81% 36%));
+  --wizard-soft: hsl(var(--primary) / 0.08);
+  --wizard-border: hsl(var(--border));
+  --wizard-surface: hsl(var(--card));
+  --wizard-shadow: 0 2px 8px rgb(15 23 42 / 4%);
+
+  max-width: 1500px;
+  min-width: 0;
+  padding-bottom: 1.5rem;
+
+  container-type: inline-size;
+}
+
+/* CABECALHO INSTITUCIONAL */
+
+.assistant-wizard-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-width: 0;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 0 1.5rem;
+}
+
+.assistant-wizard-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+
+  background-image:
+    url("../../assets/brand/orchestra-institutional-wave.svg");
+
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: auto 100%;
+
+  opacity: 0.65;
+  pointer-events: none;
+
+  mask-image:
+    linear-gradient(to right, transparent 25%, black 75%);
+}
+
+.assistant-wizard-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  min-height: 2rem;
+  margin-bottom: 0.75rem;
+
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  border-radius: 0.375rem;
+  transition: color 150ms ease;
+}
+
+.assistant-wizard-back:hover {
+  color: var(--wizard-ink);
+}
+
+.assistant-wizard-back:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 4px;
+}
+
+.assistant-wizard-title {
+  margin-bottom: 0.5rem;
+
+  color: hsl(var(--foreground));
+  font-size: clamp(1.625rem, 2vw, 2.25rem);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.assistant-wizard-subtitle {
+  max-width: 44rem;
+
+  color: hsl(var(--muted-foreground));
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* ESTRUTURA PRINCIPAL */
+
+.assistant-wizard-layout {
+  display: grid;
+
+  grid-template-columns:
+    minmax(14rem, 16rem)
+    minmax(0, 1fr);
+
+  align-items: start;
+  gap: 1.5rem;
+
+  min-width: 0;
+}
+
+.assistant-wizard-sidebar {
+  min-width: 0;
+}
+
+.assistant-wizard-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  min-width: 0;
+}
+
+/* NAVEGACAO ENTRE ETAPAS */
+
+.assistant-wizard-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  padding: 0.625rem;
+
+  border: 1px solid var(--wizard-border);
+  border-radius: 0.875rem;
+
+  background: var(--wizard-surface);
+  box-shadow: var(--wizard-shadow);
+}
+
+.assistant-wizard-steps > button {
+  display: flex;
+  align-items: center;
+
+  min-width: 0;
+  min-height: 2.5rem;
+
+  padding: 0.375rem 0.625rem;
+  gap: 0.75rem;
+
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+
+  background: transparent;
+
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  text-align: left;
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.assistant-wizard-steps > button:hover {
+  background: hsl(var(--muted) / 0.6);
+  color: hsl(var(--foreground));
+}
+
+.assistant-wizard-steps
+  > button[aria-current="step"] {
+  border-color: hsl(var(--primary) / 0.55);
+  background: var(--wizard-soft);
+  color: var(--wizard-ink);
+  font-weight: 650;
+}
+
+.assistant-wizard-steps > button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* NUMERACAO */
+
+.assistant-wizard-step-number {
+  width: 1.625rem;
+  height: 1.625rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.assistant-wizard-steps
+  > button[aria-current="step"]
+  .assistant-wizard-step-number {
+  background: var(--wizard-ink);
+  color: white;
+}
+
+.assistant-wizard-steps
+  .assistant-wizard-step-number svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* SCORES E PREVIEW */
+
+.assistant-wizard-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  min-width: 0;
+  margin-top: 0;
+  padding: 1.125rem;
+
+  border: 1px solid var(--wizard-border);
+  border-radius: 0.875rem;
+
+  background: var(--wizard-surface);
+  box-shadow: var(--wizard-shadow);
+}
+
+.assistant-wizard-scores > h4 {
+  color: hsl(var(--foreground));
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.015em;
+}
+
+.assistant-wizard-scores > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-wizard-scores .h-1\.5 {
+  height: 0.375rem;
+  border-radius: 999px;
+}
+
+.assistant-wizard-scores .gradient-primary {
+  background: var(--wizard-accent);
+}
+
+.assistant-wizard-scores .text-primary {
+  color: var(--wizard-ink);
+}
+
+.assistant-wizard-scores > .border-t {
+  border-color: var(--wizard-border);
+  padding-top: 0.875rem;
+}
+
+/* CONTEUDO PRINCIPAL */
+
+.assistant-wizard-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.assistant-wizard-panel {
+  width: 100%;
+  min-width: 0;
+
+  padding: clamp(1rem, 2vw, 1.75rem);
+
+  border: 1px solid var(--wizard-border);
+  border-radius: 0.875rem;
+
+  background: var(--wizard-surface);
+  box-shadow: var(--wizard-shadow);
+}
+
+.assistant-wizard-panel-heading {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.125rem;
+
+  border-bottom: 1px solid var(--wizard-border);
+}
+
+.assistant-wizard-panel-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+
+  color: hsl(var(--foreground));
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+}
+
+.assistant-wizard-panel-heading h2 > svg {
+  display: block;
+
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.6875rem;
+
+  flex-shrink: 0;
+
+  border-radius: 0.75rem;
+  background: var(--wizard-soft);
+  color: var(--wizard-ink);
+
+  stroke-width: 1.7;
+}
+
+.assistant-wizard-panel-heading > p {
+  margin-top: 0.25rem;
+  padding-left: 3.625rem;
+
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.assistant-wizard-fields {
+  min-width: 0;
+}
+
+/* CAMPOS DO FORMULARIO */
+
+.assistant-wizard-fields label {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.assistant-wizard-fields
+  label:not(:has(input[type="checkbox"])) {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+
+.assistant-wizard-fields
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    button[role="combobox"]
+  ) {
+  min-width: 0;
+  min-height: 2.75rem;
+
+  border-radius: 0.625rem;
+  border-color: hsl(var(--input));
+
+  background: hsl(var(--card));
+  font-size: 0.875rem;
+}
+
+.assistant-wizard-fields textarea {
+  min-height: 6rem;
+  resize: vertical;
+  line-height: 1.65;
+}
+
+.assistant-wizard-fields
+  :is(input, textarea, button):focus-visible {
+  outline-offset: 2px;
+}
+
+.assistant-wizard-fields .text-xs {
+  line-height: 1.6;
+}
+
+/* PROGRESSO RESPONSIVO */
+
+.assistant-wizard-mobile-progress {
+  display: none;
+
+  margin-bottom: 1rem;
+  padding: 1rem;
+
+  border: 1px solid var(--wizard-border);
+  border-radius: 0.75rem;
+  background: var(--wizard-surface);
+}
+
+.assistant-wizard-mobile-progress .gradient-primary {
+  background: var(--wizard-accent);
+}
+
+/* RODAPE DE NAVEGACAO */
+
+.assistant-wizard-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 0.75rem;
+
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+
+  border-top: 1px solid var(--wizard-border);
+}
+
+.assistant-wizard-navigation button {
+  min-height: 2.75rem;
+
+  padding-inline: 1.25rem;
+  border-radius: 0.625rem;
+
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* REVIEW */
+
+.assistant-wizard-review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-wizard-review > div {
+  border-radius: 0.75rem;
+}
+
+.assistant-wizard-review .text-primary {
+  color: var(--wizard-ink);
+}
+
+/* RESPONSIVIDADE BASEADA NA AREA REAL */
+
+@container (max-width: 53.999rem) {
+  .assistant-wizard-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .assistant-wizard-sidebar {
+    display: none;
+  }
+
+  .assistant-wizard-mobile-progress {
+    display: block;
+  }
+
+  .assistant-wizard-header::before {
+    opacity: 0.35;
+  }
+}
+
+@container (max-width: 31rem) {
+  .assistant-wizard-header {
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .assistant-wizard-header::before {
+    display: none;
+  }
+
+  .assistant-wizard-title {
+    font-size: 1.625rem;
+  }
+
+  .assistant-wizard-subtitle {
+    font-size: 0.875rem;
+  }
+
+  .assistant-wizard-panel {
+    padding: 1rem;
+  }
+
+  .assistant-wizard-panel-heading h2 {
+    font-size: 1.125rem;
+  }
+
+  .assistant-wizard-panel-heading > p {
+    padding-left: 0;
+    margin-top: 0.625rem;
+  }
+
+  .assistant-wizard-navigation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .assistant-wizard-navigation > div {
+    width: 100%;
+  }
+
+  .assistant-wizard-navigation button {
+    width: 100%;
+  }
+
+  .assistant-wizard-fields
+    button[role="combobox"] {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orchestra-assistant-wizard *,
+  .orchestra-assistant-wizard *::before,
+  .orchestra-assistant-wizard *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+/* =========================================================
+ * ORCHESTRA IA - Etapa 05.1.1
+ * Refinamento visual do Wizard.
+ * Nenhuma alteracao funcional.
+ * ========================================================= */
+
+/* Estrutura geral */
+
+.orchestra-assistant-wizard {
+  --wizard-accent: hsl(var(--primary));
+  --wizard-ink: hsl(var(--primary-ink, 16 81% 36%));
+  --wizard-soft: hsl(var(--primary) / 0.09);
+  --wizard-shadow: 0 2px 8px rgb(15 23 42 / 3%);
+
+  max-width: 1560px;
+  padding-bottom: 1.25rem;
+}
+
+#orchestra-main:has(.orchestra-assistant-wizard) {
+  background: hsl(22 18% 97%);
+}
+
+/* Cabecalho mais compacto */
+
+.orchestra-assistant-wizard
+.assistant-wizard-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  min-height: 0;
+  margin-bottom: 1rem;
+  padding: 0 0 0.875rem;
+
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      rgb(254 89 23 / 9%),
+      transparent 65%
+    );
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-header::before {
+  inset: 0 0 0 auto;
+  width: 76%;
+
+  background-position: right top;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+
+  opacity: 0.36;
+
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 35%,
+    black 78%,
+    transparent 100%
+  );
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-back {
+  min-height: 1.75rem;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-title {
+  margin-bottom: 0.25rem;
+  font-size: clamp(1.625rem, 2vw, 2rem);
+  line-height: 1.2;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-subtitle {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Layout principal */
+
+.orchestra-assistant-wizard
+.assistant-wizard-layout {
+  grid-template-columns:
+    minmax(14rem, 16rem)
+    minmax(0, 1fr);
+
+  gap: 1.5rem;
+}
+
+/* Navegacao lateral sem card externo */
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar-inner {
+  gap: 1rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps {
+  gap: 0.1875rem;
+  padding: 0;
+
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps > button {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+
+  gap: 0.75rem;
+
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+
+  color: hsl(var(--muted-foreground));
+
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps > button:hover {
+  background: hsl(var(--muted) / 0.65);
+  color: hsl(var(--foreground));
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps
+> button[aria-current="step"] {
+  color: var(--wizard-ink);
+  background: hsl(var(--primary) / 0.12);
+
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* Numeracao compacta */
+
+.orchestra-assistant-wizard
+.assistant-wizard-step-number {
+  width: 1.5rem;
+  height: 1.5rem;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps
+> button[aria-current="step"]
+.assistant-wizard-step-number {
+  background: var(--wizard-ink);
+  color: white;
+}
+
+/* Card de indicadores */
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores {
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+
+  border-radius: 0.75rem;
+  background: hsl(var(--card));
+
+  box-shadow: var(--wizard-shadow);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores > h4 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: 0.125rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores > div {
+  font-size: 0.8125rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores .h-1\.5 {
+  height: 0.375rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores
+.text-destructive {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: hsl(var(--destructive) / 0.09);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores
+.text-success {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: hsl(var(--success) / 0.09);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores
+.text-warning {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: hsl(var(--warning) / 0.09);
+}
+
+/* Ocultar o preview apenas quando estiver vazio. */
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores > .border-t:not(
+  :has(> :nth-child(2))
+) {
+  display: none;
+}
+
+/* Card principal */
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel {
+  padding: clamp(1rem, 1.5vw, 1.375rem);
+
+  border-radius: 0.875rem;
+  box-shadow: var(--wizard-shadow);
+}
+
+/* Titulo e descricao ao lado do icone */
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading {
+  position: relative;
+
+  min-height: 2.75rem;
+
+  padding-left: 3.5rem;
+  padding-bottom: 0;
+
+  margin-bottom: 1.125rem;
+
+  border-bottom: 0;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading h2 {
+  display: block;
+
+  font-size: 1.1875rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading h2 > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  width: 2.75rem;
+  height: 2.75rem;
+
+  padding: 0.625rem;
+
+  border-radius: 0.625rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading > p {
+  margin-top: 0.1875rem;
+  padding-left: 0;
+
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* Espacamento dos campos */
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+> :is(.space-y-5, .space-y-6)
+> * + * {
+  margin-top: 0.875rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+.space-y-2 > * + * {
+  margin-top: 0.375rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields label {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+:is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  button[role="combobox"]
+) {
+  min-height: 2.5rem;
+  height: auto;
+
+  padding-block: 0.5rem;
+
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+textarea {
+  min-height: 4.5rem;
+  padding-block: 0.625rem;
+
+  border-radius: 0.5rem;
+
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Textos auxiliares */
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+.text-xs {
+  line-height: 1.4;
+}
+
+/* Rodape integrado */
+
+.orchestra-assistant-wizard
+.assistant-wizard-navigation {
+  margin-top: 1.125rem;
+  padding-top: 0.875rem;
+  gap: 0.625rem;
+
+  border-top-color: hsl(var(--border));
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-navigation button {
+  min-height: 2.625rem;
+
+  padding-inline: 1.125rem;
+
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* Revisao final */
+
+.orchestra-assistant-wizard
+.assistant-wizard-review > div {
+  border-radius: 0.75rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-review
+.text-3xl {
+  font-size: 1.625rem;
+  line-height: 1.3;
+}
+
+/* Responsividade */
+
+@container (max-width: 53.999rem) {
+  .orchestra-assistant-wizard
+  .assistant-wizard-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-sidebar {
+    display: none;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-mobile-progress {
+    display: block;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-header::before {
+    opacity: 0.2;
+  }
+}
+
+@container (max-width: 31rem) {
+  .orchestra-assistant-wizard
+  .assistant-wizard-header {
+    background: transparent;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-header::before {
+    display: none;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-title {
+    font-size: 1.625rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-panel {
+    padding: 1rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-panel-heading h2 {
+    font-size: 1.0625rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-navigation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-navigation > div {
+    width: 100%;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-navigation button {
+    width: 100%;
+  }
+}
+
+/* =========================================================
+ * ORCHESTRA IA - Etapa 05.1.2
+ * Integracao com o banner institucional compartilhado.
+ * ========================================================= */
+
+.orchestra-assistant-wizard {
+  --wizard-content-inset: clamp(1rem, 2.1vw, 2.75rem);
+  --orchestra-institutional-copy-inset: var(--wizard-content-inset);
+  --orchestra-banner-height: 9rem;
+  --orchestra-banner-wave-bottom: 0px;
+
+  max-width: none;
+  min-width: 0;
+  padding-bottom: 1.5rem;
+}
+
+#orchestra-main:has(> .orchestra-assistant-wizard) {
+  background-color: hsl(22 18% 97%);
+}
+
+/* Banner institucional compartilhado */
+
+.orchestra-front-page.orchestra-assistant-wizard
+> .orchestra-page-banner {
+  position: relative;
+  isolation: isolate;
+
+  min-height: var(--orchestra-banner-height);
+  height: auto;
+
+  margin-bottom: 0.625rem;
+  padding-block: 1rem 1.5rem;
+
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+
+  overflow: hidden;
+}
+
+.orchestra-assistant-wizard
+.orchestra-banner-heading {
+  position: relative;
+  z-index: 1;
+
+  min-width: 0;
+  max-width: 100%;
+}
+
+.orchestra-assistant-wizard
+.orchestra-banner-heading h1 {
+  font-size: clamp(1.75rem, 2.25vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.orchestra-assistant-wizard
+.orchestra-banner-heading p {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-back {
+  min-height: 1.75rem;
+  margin-bottom: 0;
+
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Proporcoes do conteudo */
+
+.orchestra-assistant-wizard
+.assistant-wizard-layout {
+  grid-template-columns:
+    minmax(14rem, 21%)
+    minmax(0, 1fr);
+
+  align-items: start;
+
+  gap: clamp(1.25rem, 1.8vw, 2rem);
+
+  margin-inline: var(--wizard-content-inset);
+  min-width: 0;
+}
+
+/* Navegacao contextual */
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar-inner {
+  gap: 1rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps {
+  gap: 0.125rem;
+  padding: 0;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps > button {
+  min-height: 2.125rem;
+
+  padding: 0.25rem 0.75rem;
+  gap: 0.75rem;
+
+  color: hsl(var(--foreground));
+
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+
+  border-radius: 0.625rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps > button:hover {
+  background: hsl(var(--muted) / 0.75);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps
+> button[aria-current="step"] {
+  background: hsl(var(--primary) / 0.12);
+  color: var(--wizard-ink);
+
+  border-color: transparent;
+  font-weight: 650;
+}
+
+/* Numeracao das etapas */
+
+.orchestra-assistant-wizard
+.assistant-wizard-step-number {
+  width: 1.625rem;
+  height: 1.625rem;
+
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-step-number.bg-muted {
+  background: hsl(var(--foreground) / 0.075);
+  color: hsl(var(--foreground) / 0.8);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps
+> button[aria-current="step"]
+.assistant-wizard-step-number {
+  background: var(--wizard-ink);
+  color: white;
+}
+
+/* Indicadores */
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores {
+  padding: 1rem;
+  gap: 0.625rem;
+
+  border-radius: 0.75rem;
+
+  background: hsl(var(--muted) / 0.45);
+  border: 1px solid hsl(var(--border));
+
+  box-shadow: none;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores > h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  color: hsl(var(--foreground));
+
+  font-size: 0.9375rem;
+  font-weight: 750;
+
+  margin-bottom: 0.375rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores > h4::before {
+  content: "";
+
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+
+  background:
+    linear-gradient(currentColor, currentColor)
+      left bottom / 2px 45%,
+    linear-gradient(currentColor, currentColor)
+      center bottom / 2px 100%,
+    linear-gradient(currentColor, currentColor)
+      right bottom / 2px 70%;
+
+  background-repeat: no-repeat;
+  color: var(--wizard-ink);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores .h-1\.5 {
+  background-color: hsl(var(--foreground) / 0.10);
+  height: 0.375rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores > .border-t {
+  display: block;
+  padding-top: 0.625rem;
+}
+
+/* Painel do formulario */
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel {
+  padding: clamp(1.125rem, 1.5vw, 1.5rem);
+
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.875rem;
+
+  background: hsl(var(--card));
+
+  box-shadow:
+    0 2px 6px rgb(15 23 42 / 3%),
+    0 8px 22px rgb(15 23 42 / 2%);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading {
+  min-height: 3rem;
+
+  padding-left: 3.75rem;
+  padding-bottom: 0;
+
+  margin-bottom: 1.25rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading h2 {
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading h2 > svg {
+  width: 3rem;
+  height: 3rem;
+
+  padding: 0.625rem;
+  border-radius: 0.75rem;
+
+  background: hsl(var(--primary) / 0.09);
+  color: var(--wizard-ink);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-panel-heading > p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Campos */
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+> :is(.space-y-5, .space-y-6)
+> * + * {
+  margin-top: 1rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+.space-y-2 > * + * {
+  margin-top: 0.375rem;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+:is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  button[role="combobox"]
+) {
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+
+  border-color: hsl(var(--foreground) / 0.16);
+
+  background-color: hsl(var(--card));
+  font-size: 0.875rem;
+
+  box-shadow: 0 1px 2px rgb(15 23 42 / 2%);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields textarea {
+  min-height: 4.75rem;
+  line-height: 1.6;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-fields
+:is(input, textarea, button[role="combobox"]):focus-visible {
+  border-color: var(--wizard-accent);
+}
+
+/* Rodape */
+
+.orchestra-assistant-wizard
+.assistant-wizard-navigation {
+  margin-top: 1.5rem;
+  padding-top: 1.125rem;
+
+  border-top: 1px solid hsl(var(--border));
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-navigation button {
+  min-height: 2.75rem;
+  min-width: 7.5rem;
+
+  padding-inline: 1.25rem;
+  border-radius: 0.625rem;
+
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Responsividade */
+
+@container (max-width: 53.999rem) {
+  .orchestra-assistant-wizard
+  .assistant-wizard-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-sidebar {
+    display: none;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-mobile-progress {
+    display: block;
+  }
+}
+
+@container (max-width: 31rem) {
+  .orchestra-front-page.orchestra-assistant-wizard
+  > .orchestra-page-banner {
+    min-height: 0;
+    padding-block: 1rem;
+  }
+
+  .orchestra-assistant-wizard
+  .orchestra-banner-heading h1 {
+    font-size: 1.625rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-panel-heading h2 {
+    font-size: 1.125rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-panel {
+    padding: 1rem;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-navigation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-navigation button {
+    width: 100%;
+  }
+}
+
+/* =========================================================
+ * ORCHESTRA IA - Etapa 05.1.3
+ * Compactacao vertical do banner do wizard.
+ * ========================================================= */
+
+.orchestra-assistant-wizard {
+  --orchestra-banner-height: 8.5rem;
+}
+
+/* Sobrescrever a altura institucional somente no wizard. */
+
+#orchestra-main
+.orchestra-assistant-wizard
+> .orchestra-page-banner {
+  box-sizing: border-box;
+
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none;
+
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+
+  margin-bottom: 0.5rem;
+
+  justify-content: flex-start;
+}
+
+/* Remover espacos excedentes do cabecalho. */
+
+#orchestra-main
+.orchestra-assistant-wizard
+.orchestra-banner-heading {
+  min-height: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* Preservar as ondas dentro da nova altura. */
+
+#orchestra-main
+.orchestra-assistant-wizard
+> .orchestra-page-banner::before,
+#orchestra-main
+.orchestra-assistant-wizard
+> .orchestra-page-banner::after {
+  max-height: 100%;
+}
+
+/* Aproximar o formulario do banner. */
+
+.orchestra-assistant-wizard
+.assistant-wizard-layout {
+  margin-top: 0;
+}
+
+/* Ajuste para dispositivos menores. */
+
+@container (max-width: 31rem) {
+  #orchestra-main
+  .orchestra-assistant-wizard
+  > .orchestra-page-banner {
+    padding-top: 0.875rem;
+    padding-bottom: 1rem;
+
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+
+/* =========================================================
+ * ORCHESTRA IA - Etapa 05.1.4
+ * Navegacao contextual sticky.
+ * ========================================================= */
+
+.orchestra-assistant-wizard {
+  --wizard-sticky-top: 1rem;
+  --wizard-sticky-reserved-height: 6.5rem;
+}
+
+/* A coluna lateral acompanha a rolagem do conteudo. */
+
+.orchestra-assistant-wizard
+.assistant-wizard-layout {
+  align-items: start;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar {
+  position: sticky;
+  top: var(--wizard-sticky-top);
+  align-self: start;
+
+  min-width: 0;
+}
+
+/* Etapas e indicadores permanecem no mesmo bloco.
+ * Em alturas menores, permitir rolagem interna.
+ */
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar-inner {
+  max-height:
+    calc(100vh - var(--wizard-sticky-reserved-height));
+
+  max-height:
+    calc(100dvh - var(--wizard-sticky-reserved-height));
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding: 0.1875rem;
+  margin: -0.1875rem;
+
+  scrollbar-width: thin;
+  scrollbar-color:
+    hsl(var(--muted-foreground) / 0.28)
+    transparent;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar-inner::-webkit-scrollbar {
+  width: 5px;
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar-inner::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: hsl(var(--muted-foreground) / 0.28);
+}
+
+.orchestra-assistant-wizard
+.assistant-wizard-sidebar-inner::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Manter as dimensoes naturais dos componentes. */
+
+.orchestra-assistant-wizard
+.assistant-wizard-steps,
+
+.orchestra-assistant-wizard
+.assistant-wizard-scores {
+  flex-shrink: 0;
+}
+
+/* Preservar o comportamento responsivo existente. */
+
+@container (max-width: 53.999rem) {
+  .orchestra-assistant-wizard
+  .assistant-wizard-sidebar {
+    position: static;
+    top: auto;
+  }
+
+  .orchestra-assistant-wizard
+  .assistant-wizard-sidebar-inner {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+}

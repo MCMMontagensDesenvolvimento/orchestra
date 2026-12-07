@@ -7,58 +7,92 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --orchestra-page-gutter: 1rem;
+    --orchestra-bar-height: 4.5rem;
+    --orchestra-sidebar-width: 16.5rem;
+    --orchestra-sidebar-collapsed-width: 4rem;
 
     --background: 0 0% 100%;
-    --foreground: 220 28% 11%;
+    --canvas: 220 20% 97.06%;
+    --foreground: 220 21.95% 16.08%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 220 28% 11%;
+    --card: var(--background);
+    --card-foreground: var(--foreground);
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 28% 11%;
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
 
     --primary: 17.14 99.14% 54.31%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: var(--foreground);
+    --primary-soft: 21.82 100% 95.69%;
+    --primary-ink: 16.17 87.43% 37.45%;
+    --primary-action: 13.41 72.65% 45.88%;
+    --primary-action-foreground: 0 0% 100%;
 
     --secondary: 220 14% 96%;
     --secondary-foreground: 220 20% 14%;
 
     --muted: 220 14% 96%;
-    --muted-foreground: 220 15% 36%;
+    --muted-foreground: 220.65 13.19% 46.08%;
 
     --accent: 220 14% 96%;
     --accent-foreground: 220 20% 14%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
+    --destructive-ink: 0 60.77% 40.98%;
 
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
+    --success-ink: 148.10 66.39% 23.33%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
+    --warning-ink: 37.97 100% 25.10%;
 
     --info: 217 91% 60%;
     --info-foreground: 0 0% 100%;
+    --info-ink: 213.57 76.47% 36.67%;
 
-    --neutral: 0 0% 85%;
+    --neutral: 0 0% 85.10%;
     --neutral-foreground: 220 20% 14%;
 
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 17.14 99.14% 54.31%;
+    --ring: var(--primary-ink);
 
     --radius: 0.625rem;
+    --panel-radius: 0.875rem;
+
+    /* ORCHESTRA IA - Etapa 09.1-2A */
+    --orchestra-form-control-height: 42px;
+    --orchestra-form-control-radius: 9px;
+
+    /* ORCHESTRA IA - Etapa 09.1-2B */
+    --orchestra-compact-banner-height: 10rem;
+    --orchestra-compact-banner-padding: 2rem 1.5rem;
+    --orchestra-compact-artwork-inset: clamp(1.5rem, 5vw, 6rem);
+    --orchestra-compact-artwork-width: clamp(9rem, 12vw, 13rem);
+    --orchestra-compact-artwork-max-height: 96%;
+    --orchestra-compact-artwork-max-width: 30%;
+    --shadow-surface: 0 1px 2px hsl(var(--foreground) / 0.05), 0 4px 12px hsl(var(--foreground) / 0.035);
 
     --sidebar-background: 218.57 23.33% 11.76%;
-    --sidebar-foreground: 220 14% 80%;
-    --sidebar-primary: 17.14 99.14% 54.31%;
+    --sidebar-deep: 218.57 25.93% 10.59%;
+    --sidebar-foreground: 217.50 18.18% 82.75%;
+    --sidebar-primary: 18.31 93.65% 62.94%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 20% 16%;
+    --sidebar-accent: 219 21.74% 18.04%;
     --sidebar-accent-foreground: 220 14% 90%;
-    --sidebar-border: 220 20% 18%;
-    --sidebar-ring: 17.14 99.14% 54.31%;
-    --sidebar-muted: 220 14% 65%;
+    --sidebar-border: 217.50 19.67% 23.92%;
+    --sidebar-ring: var(--sidebar-primary);
+    --sidebar-muted: 218.40 15.92% 69.22%;
+  }
+
+  @media (min-width: 640px) {
+    :root {
+      --orchestra-page-gutter: 1.5rem;
+    }
   }
 }
 
@@ -81,6 +115,13 @@
     @apply outline-none ring-2 ring-ring ring-offset-0 ring-offset-background;
   }
 
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px;
+    }
+  }
+
   /* Respeito a usuários que reduzem movimento (WCAG 2.3.3) */
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -91,6 +132,12 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+@layer components {
+  .orchestra-card {
+    @apply rounded-panel border bg-card text-card-foreground shadow-surface;
   }
 }
 
@@ -110,7 +157,12 @@
   }
 
   .sidebar-gradient {
-    background: linear-gradient(180deg, #171C25 0%, #141922 100%);
+    background: linear-gradient(180deg, hsl(var(--sidebar-background)), hsl(var(--sidebar-deep)));
+  }
+
+  .sidebar-waves {
+    background: radial-gradient(ellipse at 25% 100%, hsl(var(--primary) / 0.14), transparent 70%);
+    mask-image: linear-gradient(to bottom, transparent, black 56%);
   }
 }
 
@@ -132,23 +184,8 @@
   }
 }
 
-/* VIS-06A.02/03 — padrão das páginas principais do Orchestra.
-   Os gutters acompanham o main do AppShell: p-4 sm:p-6.
-   Apenas a faixa decorativa ocupa toda a largura; os controles continuam alinhados. */
-.orchestra-front-page {
-  --orchestra-page-gutter: 1rem;
-}
-
-@media (min-width: 640px) {
-  .orchestra-front-page {
-    --orchestra-page-gutter: 1.5rem;
-  }
-}
-
+/* A faixa decorativa ocupa toda a largura e os controles seguem o gutter do AppShell. */
 .orchestra-front-page > .orchestra-page-banner {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   margin-inline: calc(-1 * var(--orchestra-page-gutter));
   margin-top: calc(-1 * var(--orchestra-page-gutter));
   padding-inline: var(--orchestra-page-gutter);
@@ -158,27 +195,46 @@
   background: transparent;
 }
 
-/* VIS-06A.05 — padrão único de banner, baseado na Home.
-   O tamanho da decoração não depende do texto, busca ou CTA.
-   Conteúdo pode crescer em telas estreitas sem cortar controles. */
+/* A onda conserva seu tamanho de referência enquanto o conteúdo pode expandir o banner. */
 .orchestra-page-banner {
   --orchestra-banner-height: 188px;
   --orchestra-banner-wave-bottom: 12px;
+  position: relative;
+  isolation: isolate;
   min-height: var(--orchestra-banner-height);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
-  padding-block: 28px;
+  gap: 1.25rem;
+  padding-block: 1.75rem;
+}
+
+.orchestra-page-banner--compact {
+  --orchestra-banner-height: 112px;
+}
+
+.orchestra-page-banner--compact,
+.orchestra-page-banner--plain {
+  min-height: 0;
+  justify-content: flex-start;
+  gap: 1rem;
+  padding-block: 1rem;
+}
+
+.orchestra-page-banner > .orchestra-banner-decoration {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .orchestra-page-banner > .orchestra-banner-wave {
-  position: absolute;
-  inset: 0 0 auto auto;
   width: min(82%, 1160px);
-  height: calc(var(--orchestra-banner-height) - var(--orchestra-banner-wave-bottom));
-  z-index: -1;
-  pointer-events: none;
+  height: min(100%, calc(var(--orchestra-banner-height) - var(--orchestra-banner-wave-bottom)));
   background: url("./assets/orchestra-banner-wave.svg") right top / 100% 100% no-repeat;
 }
 
@@ -196,14 +252,102 @@
 }
 
 @media (max-width: 639px) {
-  .orchestra-page-banner {
-    padding-block: 24px;
-    gap: 16px;
+  .orchestra-page-banner:where(:not(.orchestra-page-banner--compact, .orchestra-page-banner--plain)) {
+    padding-block: 1.5rem;
+    gap: 1rem;
   }
 
   .orchestra-page-banner > .orchestra-banner-wave {
     width: 100%;
     opacity: 0.60;
+  }
+}
+
+.orchestra-page-banner.orchestra-page-banner--institutional {
+  --orchestra-banner-height: clamp(14rem, 20.25vw, 21.5rem);
+  container-type: inline-size;
+  justify-content: flex-start;
+  padding-block: clamp(1.75rem, 2.1vw, 2.25rem);
+}
+
+.orchestra-page-banner--institutional .orchestra-banner-heading {
+  max-width: 46rem;
+  padding-inline-start: var(--orchestra-institutional-copy-inset, 0rem);
+}
+
+.orchestra-page-banner--institutional .orchestra-banner-eyebrow {
+  font-size: clamp(0.875rem, 1vw, 1rem);
+}
+
+.orchestra-page-banner--institutional .orchestra-banner-heading h1 {
+  max-width: 44rem;
+  color: hsl(var(--sidebar-background));
+  font-size: clamp(1.8125rem, 2.25vw, 2.5rem);
+  line-height: 1.12;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.orchestra-page-banner--institutional .orchestra-banner-heading h1 + p {
+  max-width: 42rem;
+  margin-top: 0.85rem;
+  color: color-mix(in srgb, hsl(var(--muted-foreground)) 85%, hsl(var(--foreground)));
+  font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
+  line-height: 1.55;
+}
+
+.orchestra-banner-decoration--institutional {
+  background:
+    radial-gradient(ellipse at 86% 5%, hsl(var(--primary) / 0.12), transparent 69%),
+    linear-gradient(180deg, hsl(var(--primary-soft) / 0.83), transparent 94%);
+}
+
+.orchestra-banner-decoration--institutional::before,
+.orchestra-banner-decoration--institutional::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: none;
+  content: '';
+}
+
+.orchestra-banner-decoration--institutional::before {
+  width: min(69%, 64rem);
+  background: url('./assets/orchestra-banner-wave.svg') right 37% / 100% 74% no-repeat;
+  mask-image: linear-gradient(180deg, black 35%, transparent 95%);
+  opacity: 0.85;
+}
+
+.orchestra-banner-decoration--institutional::after {
+  width: min(55%, 53rem);
+  background: url('./assets/brand/orchestra-institutional-wave.svg') right center / 100% 100% no-repeat;
+  mask-image: linear-gradient(90deg, transparent 9%, black 40%);
+}
+
+.orchestra-banner-artwork {
+  position: absolute;
+  z-index: 1;
+  inset: 1% 9.5% auto auto;
+  display: none;
+  width: min(34%, 21rem);
+  max-height: 96%;
+  object-fit: contain;
+}
+
+@container (min-width: 44rem) {
+  .orchestra-banner-decoration--institutional::before,
+  .orchestra-banner-decoration--institutional::after,
+  .orchestra-banner-artwork {
+    display: block;
+  }
+
+  .orchestra-page-banner--institutional .orchestra-banner-heading {
+    width: 64%;
+  }
+}
+
+@media (max-width: 639px) {
+  .orchestra-page-banner.orchestra-page-banner--institutional {
+    --orchestra-banner-height: 0px;
   }
 }
 
@@ -225,6 +369,6 @@
   font-weight: 500;
 }
 
-.orchestra-front-page :where(button[aria-pressed], a.text-primary) {
+.orchestra-front-page :where(button[aria-pressed], a.text-primary-ink) {
   font-weight: 600;
 }

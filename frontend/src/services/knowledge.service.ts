@@ -249,7 +249,7 @@ function formatDate(value?: string | null) {
 }
 
 function classificationFromApi(value: ApiKnowledgeBase['dataClassification'] | string): DataClassification {
-  if (value === 'public') return 'Pֳ÷blico';
+  if (value === 'public') return 'Público';
   if (value === 'internal') return 'Interno';
   if (value === 'sensitive') return 'Confidencial';
   return 'Restrito';

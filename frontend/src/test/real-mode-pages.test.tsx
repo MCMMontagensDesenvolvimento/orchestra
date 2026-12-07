@@ -224,9 +224,9 @@ const chatConversationDetail = {
 };
 
 const renderChatRoute = () => render(
-  <MemoryRouter initialEntries={['/app/chat/assistant-1']}>
+  <MemoryRouter initialEntries={['/chat/assistant-1']}>
     <Routes>
-      <Route path="/app/chat/:assistantId" element={<ChatPage />} />
+      <Route path="/chat/:assistantId" element={<ChatPage />} />
     </Routes>
   </MemoryRouter>,
 );
@@ -234,7 +234,7 @@ const renderChatRoute = () => render(
 const renderChatRouteAt = (entry: string) => render(
   <MemoryRouter initialEntries={[entry]}>
     <Routes>
-      <Route path="/app/chat/:assistantId" element={<ChatPage />} />
+      <Route path="/chat/:assistantId" element={<ChatPage />} />
     </Routes>
   </MemoryRouter>,
 );
@@ -281,7 +281,7 @@ describe('critical pages in real API mode', () => {
     useAnalytics.mockReturnValue(queryResult([]));
   });
 
-  it('shows the personalized Home with only active published assistants', () => {
+  it('shows the institutional Home with only active published assistants', () => {
     useAssistants.mockReturnValue(queryResult([
       assistant,
       { ...assistant, id: 'assistant-draft', name: 'Rascunho interno', status: 'draft' },
@@ -290,11 +290,11 @@ describe('critical pages in real API mode', () => {
 
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
 
-    expect(screen.getByText('Olá, Maria!')).toBeInTheDocument();
-    expect(screen.getByText('Como a inteligência artificial pode ajudar você hoje?')).toBeInTheDocument();
+    expect(screen.getByText('Boas-vindas ao Orchestra IA')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Transforme tarefas do seu dia a dia com o apoio da inteligência artificial.' })).toBeInTheDocument();
     expect(screen.getByText('Assistant real')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Iniciar conversa/i })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /Iniciar conversa/i })).toHaveAttribute('href', '/app/chat/assistant-1');
+    expect(screen.getByRole('link', { name: /Iniciar conversa/i })).toHaveAttribute('href', '/chat/assistant-1');
     expect(screen.queryByText('Rascunho interno')).not.toBeInTheDocument();
     expect(screen.queryByText('Sem publicação')).not.toBeInTheDocument();
     expect(screen.queryByText('Eventos auditados')).not.toBeInTheDocument();
@@ -315,7 +315,7 @@ describe('critical pages in real API mode', () => {
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
     expect(screen.getByText('Minha conversa real')).toBeInTheDocument();
     expect(screen.getByText('Minha conversa real').closest('a')).toHaveAttribute(
-      'href', '/app/chat/assistant-1?conversationId=conversation-1',
+      'href', '/chat/assistant-1?conversationId=conversation-1',
     );
     expect(screen.queryByText('Nenhuma conversa recente para exibir.')).not.toBeInTheDocument();
   });
@@ -388,7 +388,7 @@ describe('critical pages in real API mode', () => {
     renderChatRoute();
 
     expect(screen.getByText('Assistant real')).toBeInTheDocument();
-    expect(screen.getByText('Publicacao ativa')).toBeInTheDocument();
+    expect(screen.getByText('Publicado', { exact: true })).toBeVisible();
     expect(screen.getAllByText('orchestra-runtime').length).toBeGreaterThan(0);
     expect(screen.getByText('Conversas')).toBeInTheDocument();
     expect(screen.getAllByText('Nova conversa')[0]).toBeInTheDocument();
@@ -399,6 +399,8 @@ describe('critical pages in real API mode', () => {
     expect(useAssistant).toHaveBeenCalledWith('assistant-1');
     expect(useAssistantActivePublication).toHaveBeenCalledWith('assistant-1');
     expect(useChatConversations).toHaveBeenCalledWith('assistant-1');
+    fireEvent.click(screen.getByText('Detalhes'));
+    expect(screen.getByText('Publicação ativa')).toBeVisible();
   });
 
   it('creates a new persistent conversation from the chat page', async () => {
@@ -424,7 +426,7 @@ describe('critical pages in real API mode', () => {
   it('opens an existing conversation and renders persisted messages', () => {
     useChatConversation.mockReturnValue(queryResult(chatConversationDetail));
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     expect(screen.getByText('Pergunta antiga')).toBeInTheDocument();
     expect(screen.getAllByText('Resposta real do assistant').length).toBeGreaterThan(0);
@@ -441,7 +443,7 @@ describe('critical pages in real API mode', () => {
     useChatConversation.mockReturnValue(queryResult({ ...chatConversationSummary, messages: [] }));
     useSendChatMessageMutation.mockReturnValue({ mutateAsync, isPending: false });
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     fireEvent.change(screen.getByLabelText('Mensagem'), { target: { value: 'Ola' } });
     fireEvent.click(screen.getByLabelText('Enviar mensagem'));
@@ -464,7 +466,7 @@ describe('critical pages in real API mode', () => {
     const mutateAsync = vi.fn().mockResolvedValue({});
     useSendChatMessageMutation.mockReturnValue({ mutateAsync, isPending: false });
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     const composer = screen.getByLabelText('Mensagem');
     fireEvent.change(composer, { target: { value: 'Mensagem por Enter' } });
@@ -484,7 +486,7 @@ describe('critical pages in real API mode', () => {
     const mutateAsync = vi.fn().mockResolvedValue({});
     useSendChatMessageMutation.mockReturnValue({ mutateAsync, isPending: false });
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     const composer = screen.getByLabelText('Mensagem');
     fireEvent.change(composer, { target: { value: 'Linha 1' } });
@@ -508,7 +510,7 @@ describe('critical pages in real API mode', () => {
     const mutateAsync = vi.fn().mockResolvedValue({});
     useSendChatMessageMutation.mockReturnValue({ mutateAsync, isPending: false });
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     const composer = screen.getByLabelText('Mensagem');
     fireEvent.change(composer, { target: { value: 'Texto em composicao' } });
@@ -520,7 +522,7 @@ describe('critical pages in real API mode', () => {
     const mutateAsync = vi.fn().mockResolvedValue({});
     useSendChatMessageMutation.mockReturnValue({ mutateAsync, isPending: false });
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     const composer = screen.getByLabelText('Mensagem');
     fireEvent.change(composer, { target: { value: '   ' } });
@@ -531,7 +533,7 @@ describe('critical pages in real API mode', () => {
   it('keeps technical details for the AgentRun linked to an assistant message', () => {
     useChatConversation.mockReturnValue(queryResult(chatConversationDetail));
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     fireEvent.click(screen.getByText('Detalhes tecnicos'));
 
@@ -572,12 +574,14 @@ describe('critical pages in real API mode', () => {
     useArchiveChatConversationMutation.mockReturnValue({ mutateAsync, isPending: false });
     useChatConversation.mockReturnValue(queryResult(chatConversationDetail));
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
-    fireEvent.click(screen.getByLabelText('Arquivar conversa'));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Ações da conversa: Minha conversa' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Arquivar conversa' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith('conversation-1');
+      expect(useChatConversation).toHaveBeenLastCalledWith(undefined);
     });
   });
 
@@ -596,7 +600,7 @@ describe('critical pages in real API mode', () => {
       },
     ]));
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     fireEvent.click(screen.getByText('Detalhes tecnicos'));
     fireEvent.click(screen.getByRole('button', { name: 'Carregar eventos' }));
@@ -653,7 +657,7 @@ describe('critical pages in real API mode', () => {
       },
     ]));
 
-    renderChatRouteAt('/app/chat/assistant-1?conversationId=conversation-1');
+    renderChatRouteAt('/chat/assistant-1?conversationId=conversation-1');
 
     fireEvent.click(screen.getByText('Detalhes tecnicos'));
     fireEvent.click(screen.getByRole('button', { name: 'Carregar eventos' }));

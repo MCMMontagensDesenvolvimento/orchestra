@@ -56,10 +56,9 @@ const App = () => (
               <Route path="/login" element={<LoginPage />} />
             </Route>
 
-            {/* Área autenticada — /app/* */}
+            {/* Área autenticada — rotas na raiz */}
             <Route element={<ProtectedRoute />}>
-              <Route path="/app" element={<AppLayout />}>
-                <Route index element={<Navigate to="/app/dashboard" replace />} />
+              <Route element={<AppLayout />}>
 
                 {/* Dashboard + Analytics */}
                 <Route element={<DashboardLayout />}>
@@ -92,7 +91,7 @@ const App = () => (
 
                 {/* Admin / Settings / Profile */}
                 <Route element={<SettingsLayout />}>
-                  <Route path="admin" element={<Navigate to="/app/admin/users" replace />} />
+                  <Route path="admin" element={<Navigate to="/admin/users" replace />} />
                   <Route path="admin/users" element={<AdminPage />} />
                   <Route path="admin/roles" element={<AdminPage />} />
                   <Route path="admin/settings" element={<AdminPage />} />
@@ -102,17 +101,8 @@ const App = () => (
               </Route>
             </Route>
 
-            {/* Redirects legados (raiz → /app/*) */}
-            <Route path="/dashboard/*" element={<LegacyRedirect />} />
-            <Route path="/assistants/*" element={<LegacyRedirect />} />
-            <Route path="/knowledge/*" element={<LegacyRedirect />} />
-            <Route path="/mcp/*" element={<LegacyRedirect />} />
-            <Route path="/chat/*" element={<LegacyRedirect />} />
-            <Route path="/analytics/*" element={<LegacyRedirect />} />
-            <Route path="/audit/*" element={<LegacyRedirect />} />
-            <Route path="/admin/*" element={<LegacyRedirect />} />
-            <Route path="/settings/*" element={<LegacyRedirect />} />
-            <Route path="/profile/*" element={<LegacyRedirect />} />
+            {/* Compatibilidade com enderecos antigos /app/* */}
+            <Route path="/app/*" element={<LegacyRedirect />} />
 
             {/* Páginas de erro */}
             <Route element={<EmptyLayout />}>

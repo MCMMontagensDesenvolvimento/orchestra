@@ -1,0 +1,63 @@
+/* ORCHESTRA IA - Etapa 08.3.4-5 */
+
+/* Formulario e rodape dentro do mesmo form.
+ * Preserva submit nativo, validacao e teclado.
+ */
+
+.admin-user-dialog
+.admin-user-dialog-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+
+  min-height: 0;
+  min-width: 0;
+
+  overflow: hidden;
+}
+
+.admin-user-dialog
+.orchestra-dialog-body {
+  gap: 16px;
+}
+
+.admin-user-dialog
+.orchestra-dialog-body input,
+
+.admin-user-dialog
+.orchestra-dialog-body select {
+  min-width: 0;
+  min-height: var(--orchestra-form-control-height);
+
+  border-radius: var(--orchestra-form-control-radius);
+}
+
+.admin-user-dialog
+.orchestra-dialog-body label {
+  font-weight: 500;
+}
+
+.admin-user-dialog
+.orchestra-dialog-body input:disabled,
+
+.admin-user-dialog
+.orchestra-dialog-body select:disabled {
+  background: hsl(var(--muted) / 0.45);
+  cursor: not-allowed;
+}
+
+.admin-user-dialog
+.orchestra-dialog-body p {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-dialog
+.orchestra-dialog-footer {
+  flex-shrink: 0;
+}
+
+.admin-user-delete-dialog
+.orchestra-confirm-description {
+  overflow-wrap: anywhere;
+}
