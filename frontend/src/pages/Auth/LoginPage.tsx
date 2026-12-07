@@ -1,27 +1,33 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Building2, Eye, EyeOff, LoaderCircle, ShieldCheck, Zap } from 'lucide-react';
+import { LoaderCircle, ShieldCheck } from 'lucide-react';
+import loginWaves from '@/assets/brand/orchestra-login-waves.svg';
+import { OrchestraLogo } from '@/components/shared/OrchestraLogo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { env } from '@/lib/env';
 import {
   canStartMicrosoftSso,
   getMicrosoftSsoErrorMessage,
-  isSafeMicrosoftSsoLoginUrl,
   redirectToMicrosoftSsoLogin,
 } from '@/lib/microsoft-sso';
-import { useDevLoginMutation, useSsoConfigQuery } from '@/hooks/queries/useAuth';
+import { useSsoConfigQuery } from '@/hooks/queries/useAuth';
+import './login.css';
+
+function MicrosoftMark() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 22 22">
+      <path fill="#F25022" d="M0 0h10v10H0z" />
+      <path fill="#7FBA00" d="M12 0h10v10H12z" />
+      <path fill="#00A4EF" d="M0 12h10v10H0z" />
+      <path fill="#FFB900" d="M12 12h10v10H12z" />
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const devLoginMutation = useDevLoginMutation();
-  const ssoConfigQuery = useSsoConfigQuery();
-  const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState(env.useMocks ? 'maria.silva@empresa.com' : 'admin.dev@orchestra.local');
-  const [password, setPassword] = useState('password123');
+  const { data: ssoConfig, isLoading: verifyingSso } = useSsoConfigQuery();
   const [ssoErrorMessage, setSsoErrorMessage] = useState<string | null>(null);
   const [redirectingToSso, setRedirectingToSso] = useState(false);
 
@@ -43,187 +49,87 @@ export default function LoginPage() {
     );
   }, [location.pathname, location.search, location.state, navigate]);
 
-  const ssoConfig = ssoConfigQuery.data;
-  const ssoLoginUrlIsSafe = isSafeMicrosoftSsoLoginUrl(ssoConfig?.loginUrl);
   const microsoftSsoReady = canStartMicrosoftSso(ssoConfig);
-  const showMicrosoftSsoControl = ssoConfigQuery.isLoading || Boolean(ssoConfig);
-  const microsoftSsoStatus = useMemo(() => {
-    if (ssoConfigQuery.isLoading) return 'Verificando login corporativo Microsoft.';
-    if (!ssoConfig) return null;
-    if (!ssoConfig.enabled) return 'Login corporativo nao esta habilitado neste ambiente.';
-    if (!ssoConfig.configured) return 'Login corporativo ainda nao esta configurado corretamente.';
-    if (!ssoLoginUrlIsSafe) return 'Configuracao de login corporativo indisponivel.';
-    return 'Use sua conta corporativa para acessar o Orchestra.';
-  }, [ssoConfig, ssoConfigQuery.isLoading, ssoLoginUrlIsSafe]);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const state = location.state as { from?: { pathname?: string } } | null;
-    const redirectTo = state?.from?.pathname ?? '/app/dashboard';
-
-    if (env.useMocks) {
-      navigate(redirectTo);
-      return;
-    }
-
-    try {
-      await devLoginMutation.mutateAsync(email);
-      navigate(redirectTo);
-    } catch {
-      // Error state is rendered from the mutation.
-    }
-  };
+  const microsoftSsoBusy = verifyingSso || redirectingToSso;
+  let microsoftSsoStatus: string | null = null;
+  if (verifyingSso) {
+    microsoftSsoStatus = 'Verificando login corporativo Microsoft.';
+  } else if (!ssoConfig) {
+    microsoftSsoStatus = 'Configuração de login corporativo indisponível.';
+  } else if (!ssoConfig.enabled) {
+    microsoftSsoStatus = 'Login corporativo nao esta habilitado neste ambiente.';
+  } else if (!ssoConfig.configured) {
+    microsoftSsoStatus = 'Login corporativo ainda nao esta configurado corretamente.';
+  } else if (!microsoftSsoReady) {
+    microsoftSsoStatus = 'Configuracao de login corporativo indisponivel.';
+  }
 
   const handleMicrosoftLogin = () => {
-    if (!ssoConfig) return;
+    if (!ssoConfig || !microsoftSsoReady || microsoftSsoBusy) return;
+    setSsoErrorMessage(null);
     setRedirectingToSso(true);
-    const redirected = redirectToMicrosoftSsoLogin(ssoConfig);
-    if (!redirected) {
-      setRedirectingToSso(false);
-      setSsoErrorMessage('Login corporativo indisponivel neste ambiente.');
+    try {
+      if (redirectToMicrosoftSsoLogin(ssoConfig)) return;
+    } catch {
+      // Use the same message when the browser refuses the navigation.
     }
+    setRedirectingToSso(false);
+    setSsoErrorMessage('Login corporativo indisponivel neste ambiente.');
   };
 
   return (
-    <div className="flex min-h-dvh">
-
-      {/* Left panel */}
-      <div className="hidden lg:flex lg:w-1/2 gradient-primary items-center justify-center relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="absolute rounded-full border border-primary-foreground/20"
-              style={{
-                width: `${200 + i * 120}px`, height: `${200 + i * 120}px`,
-                top: '50%', left: '50%',
-                transform: 'translate(-50%, -50%)',
-              }}
-            />
-          ))}
-        </div>
-        <div className="relative z-10 max-w-md px-8 text-center">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-foreground/20 backdrop-blur">
-            <Zap className="h-8 w-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-4xl font-bold text-primary-foreground mb-4">ORCHESTRA</h1>
-          <p className="text-lg text-primary-foreground/80">
-            Plataforma enterprise para criação e gestão de assistentes inteligentes corporativos.
+    <div className="orchestra-login">
+      <aside aria-label="Sobre o Orchestra IA" className="orchestra-login__brand">
+        <img src={loginWaves} alt="" aria-hidden="true" className="orchestra-login__waves" />
+        <div className="orchestra-login__institution">
+          <OrchestraLogo variant="white" width={440} className="orchestra-login__logo" />
+          <span aria-hidden="true" className="orchestra-login__rule" />
+          <p className="orchestra-login__welcome">
+            Bem-vindo ao<br />Orchestra IA
           </p>
-          <div className="mt-10 grid grid-cols-3 gap-4 text-primary-foreground/70 text-sm">
-            <div className="rounded-lg bg-primary-foreground/10 p-3">
-              <div className="text-2xl font-bold text-primary-foreground">6</div>
-              <div>Assistentes</div>
-            </div>
-            <div className="rounded-lg bg-primary-foreground/10 p-3">
-              <div className="text-2xl font-bold text-primary-foreground">8</div>
-              <div>Servidores MCP</div>
-            </div>
-            <div className="rounded-lg bg-primary-foreground/10 p-3">
-              <div className="text-2xl font-bold text-primary-foreground">99.9%</div>
-              <div>Uptime</div>
-            </div>
-          </div>
+          <p className="orchestra-login__description">
+            A plataforma da MCM para acessar assistentes corporativos, consultar o conhecimento interno e obter suporte nas suas tarefas do dia a dia.
+          </p>
         </div>
-      </div>
+      </aside>
 
-      {/* Right panel - form */}
-      <div className="flex w-full items-center justify-center px-6 lg:w-1/2">
-        <div className="w-full max-w-sm">
-          <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-primary">
-              <Zap className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-bold">ORCHESTRA</span>
-          </div>
-          <h2 className="text-2xl font-bold">Bem-vindo de volta</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Entre com suas credenciais ou acesso corporativo para usar a plataforma.</p>
-
+      <main className="orchestra-login__access" aria-label="Autenticação corporativa">
+        <div className="grid w-full min-w-0 max-w-[28.75rem] gap-7">
           {ssoErrorMessage && (
-            <Alert variant="destructive" className="mt-6">
+            <Alert variant="destructive" className="text-destructive-ink">
               <AlertDescription>{ssoErrorMessage}</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={(event) => { void handleLogin(event); }} className="mt-8 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="seu@empresa.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Senha</Label>
-                <button type="button" className="text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Esqueceu a senha?</button>
-              </div>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  aria-pressed={showPassword}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-            {devLoginMutation.isError && (
-              <p className="text-sm text-destructive">
-                Nao foi possivel iniciar a sessao. Verifique se o backend local esta disponivel.
-              </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="orchestra-login__microsoft h-[var(--login-control-height)] w-full gap-3.5 rounded-lg text-base font-bold [&_svg]:size-6"
+            disabled={!microsoftSsoReady || microsoftSsoBusy}
+            aria-busy={microsoftSsoBusy}
+            aria-describedby={microsoftSsoStatus ? 'orchestra-login-sso-status' : undefined}
+            onClick={handleMicrosoftLogin}
+          >
+            {redirectingToSso ? (
+              <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+            ) : (
+              <MicrosoftMark />
             )}
-            <Button type="submit" className="w-full" disabled={devLoginMutation.isPending}>
-              {devLoginMutation.isPending ? 'Entrando...' : 'Entrar'}
-            </Button>
-          </form>
+            Entrar com Microsoft
+          </Button>
 
-          {showMicrosoftSsoControl && (
-            <div className="mt-6 space-y-3">
-              <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                <span>Login corporativo</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                disabled={!microsoftSsoReady || redirectingToSso || ssoConfigQuery.isLoading}
-                onClick={handleMicrosoftLogin}
-              >
-                {redirectingToSso ? (
-                  <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Building2 className="mr-2 h-4 w-4" />
-                )}
-                Entrar com Microsoft
-              </Button>
-              {microsoftSsoStatus && (
-                <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{microsoftSsoStatus}</span>
-                </p>
-              )}
+          <div className="flex items-start gap-3.5 text-sm leading-snug text-muted-foreground">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-foreground" />
+            <div className="min-w-0 space-y-1.5">
+              <p>
+                Use sua conta corporativa para acessar o Orchestra IA com segurança. Ao entrar, você concorda com as políticas de uso da plataforma da MCM.
+                {' '}Acesso restrito a usuários autorizados.
+              </p>
+              {microsoftSsoStatus && <p id="orchestra-login-sso-status" role="status">{microsoftSsoStatus}</p>}
             </div>
-          )}
-
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            Acesso restrito a usuários autorizados. Ao entrar, você concorda com as políticas de uso da plataforma.
-          </p>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

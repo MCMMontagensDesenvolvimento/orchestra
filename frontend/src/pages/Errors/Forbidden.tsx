@@ -21,7 +21,7 @@ export default function Forbidden({ inline = false, message }: ForbiddenProps) {
       </p>
       {!inline && (
         <div className="mt-5 flex gap-2">
-          <Button asChild variant="outline"><Link to="/app/dashboard">Ir para Dashboard</Link></Button>
+          <Button asChild variant="outline"><Link to="/dashboard">Ir para Dashboard</Link></Button>
           <Button asChild><Link to="/login">Trocar de usuário</Link></Button>
         </div>
       )}

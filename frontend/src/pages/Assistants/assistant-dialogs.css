@@ -1,0 +1,228 @@
+/* =========================================================
+ * ORCHESTRA IA - Etapa 08.3.2
+ * Modais de Assistentes.
+ * Estilos locais sobre o Design System compartilhado.
+ * ========================================================= */
+
+
+/* Campos dos formularios */
+
+.orchestra-dialog-content.assistant-module-dialog
+.orchestra-dialog-body
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+
+.orchestra-dialog-content.assistant-module-dialog
+.orchestra-dialog-body button[role="combobox"] {
+  min-width: 0;
+  min-height: var(--orchestra-form-control-height);
+  border-radius: var(--orchestra-form-control-radius);
+}
+
+.orchestra-dialog-content.assistant-module-dialog
+.orchestra-dialog-body button[role="combobox"] {
+  width: 100%;
+}
+
+.assistant-module-dialog
+.orchestra-dialog-body button[role="combobox"] > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assistant-module-dialog
+.orchestra-dialog-body textarea {
+  min-height: 84px;
+  border-radius: 9px;
+  resize: vertical;
+}
+
+.assistant-module-dialog
+.orchestra-dialog-body label {
+  font-weight: 500;
+}
+
+.assistant-module-dialog
+.orchestra-dialog-body .grid > div {
+  min-width: 0;
+}
+
+
+/* Rollback: operacao sensivel */
+
+.assistant-rollback-dialog
+.orchestra-dialog-header-icon {
+  background: hsl(var(--warning) / 0.12);
+  color: hsl(var(--warning-ink));
+}
+
+.assistant-rollback-dialog
+.orchestra-dialog-notice {
+  border-color: hsl(var(--warning) / 0.25);
+  background: hsl(var(--warning) / 0.07);
+}
+
+.assistant-rollback-dialog
+.orchestra-dialog-notice > svg {
+  color: hsl(var(--warning-ink));
+}
+
+
+/* Feedback */
+
+.assistant-feedback-dialog
+.orchestra-dialog-body textarea {
+  min-height: 112px;
+}
+
+
+/* Registro de testes manuais */
+
+.assistant-test-dialog
+.orchestra-dialog-body {
+  gap: 16px;
+}
+
+.assistant-test-dialog
+.orchestra-dialog-body textarea {
+  min-height: 88px;
+}
+
+.assistant-test-dialog
+.orchestra-dialog-body > .grid {
+  gap: 18px;
+}
+
+
+/* Vinculos governados */
+
+.assistant-knowledge-dialog
+.orchestra-dialog-body > p,
+
+.assistant-mcp-dialog
+.orchestra-dialog-body > p {
+  padding: 14px;
+
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+
+  background: hsl(var(--muted) / 0.35);
+
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.assistant-mcp-dialog
+.orchestra-dialog-body .border-warning\/30 {
+  padding: 14px;
+  border-radius: 10px;
+}
+
+.assistant-mcp-dialog
+.orchestra-dialog-body .border-warning\/30
+.grid > div {
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+
+/* Exportacao de prompt */
+
+.assistant-export-dialog
+.orchestra-dialog-body {
+  gap: 10px;
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button {
+  min-width: 0;
+  min-height: 62px;
+  padding: 12px;
+
+  border-radius: 10px;
+
+  background: hsl(var(--card));
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button:hover {
+  border-color: hsl(var(--primary) / 0.35);
+  background: hsl(var(--primary) / 0.045);
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button > svg {
+  box-sizing: content-box;
+
+  width: 17px;
+  height: 17px;
+  padding: 9px;
+
+  border-radius: 8px;
+
+  background: var(--orchestra-dialog-soft);
+  color: var(--orchestra-dialog-ink);
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button p:first-child {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.assistant-export-dialog
+.orchestra-dialog-body button p:nth-child(2) {
+  margin-top: 3px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+  .assistant-module-dialog
+  .orchestra-dialog-body .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assistant-test-dialog
+  .orchestra-dialog-body .grid {
+    gap: 14px;
+  }
+
+  .assistant-test-dialog
+  .orchestra-dialog-body textarea {
+    min-height: 76px;
+  }
+
+  .assistant-export-dialog
+  .orchestra-dialog-body button {
+    min-height: 58px;
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-export-dialog
+  .orchestra-dialog-body button {
+    transition: none;
+  }
+}

@@ -1,22 +1,28 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard,
+import {
   ArrowRight,
   ClipboardList,
   Coins,
   HardHat,
+  Layers,
   MessageSquare,
-  MessageSquareText,
   Search,
+  ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react';
+import heroArtwork from '@/assets/brand/orchestra-ai-hero.svg';
 import { AppShell } from '@/components/shared/AppShell';
 import { OrchestraPageBanner } from '@/components/shared/OrchestraPageBanner';
+import { moduleIcons } from '@/components/shared/module-icons';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { QueryState, ListLoading } from '@/components/shared/QueryState';
 import { Button } from '@/components/ui/button';
 import { useAssistants } from '@/hooks/queries/useAssistants';
 import { useCurrentSession } from '@/hooks/queries/useAuth';
 import { useRecentHomeConversations } from '@/hooks/queries/useRecentHomeConversations';
 import type { Assistant } from '@/types';
+import './dashboard.css';
 
 function searchable(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
@@ -30,8 +36,10 @@ function AssistantIcon({ assistant }: { assistant: Assistant }) {
       ? ClipboardList
       : /custo|financeir|orcamento|rateio/.test(context)
         ? Coins
-        : MessageSquareText;
-  return <Icon className="h-6 w-6" aria-hidden="true" />;
+        : /\brag\b|recuperacao/.test(context)
+          ? ShieldCheck
+          : Layers;
+  return <Icon className="size-7 xl:size-8" aria-hidden="true" />;
 }
 
 function formatConversationDate(value: string): string {
@@ -48,12 +56,63 @@ function formatConversationDate(value: string): string {
   return `${day}, ${time}`;
 }
 
+interface HomeSectionHeadingProps {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  children?: ReactNode;
+}
+
+function HomeSectionHeading({ id, title, description, icon: Icon, children }: HomeSectionHeadingProps) {
+  return (
+    <div className="orchestra-home__section-heading flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 items-start gap-3.5">
+        <Icon className="mt-1 size-7 shrink-0 text-primary-ink sm:size-8" aria-hidden="true" />
+        <div>
+          <h2 id={id} className="text-xl leading-tight sm:text-[1.4375rem]">{title}</h2>
+          <p className="mt-1 text-sm leading-snug text-muted-foreground sm:text-base">{description}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function AssistantCard({ assistant }: { assistant: Assistant }) {
+  const description = assistant.description || 'Sem descrição cadastrada.';
+
+  return (
+    <article className="orchestra-card flex min-w-0 flex-col gap-4 p-4 transition-shadow hover:shadow-md">
+      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+        <div className="grid size-12 shrink-0 place-items-center rounded-panel bg-primary-soft text-primary-ink xl:size-16">
+          <AssistantIcon assistant={assistant} />
+        </div>
+        <div className="min-w-0 pt-1">
+          <h3 className="line-clamp-2 break-words text-base leading-snug 2xl:line-clamp-1" title={assistant.name}>{assistant.name}</h3>
+          <p className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground" title={description}>
+            {description}
+          </p>
+        </div>
+      </div>
+      <Link
+        to={`/chat/${assistant.id}`}
+        aria-label={`Iniciar conversa com ${assistant.name}`}
+        className="relative flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-soft px-9 py-2 text-center text-sm font-semibold text-primary-ink transition-colors hover:bg-primary/15 active:bg-primary/20"
+      >
+        <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
+        Iniciar conversa
+        <ArrowRight className="absolute right-3.5 size-4" aria-hidden="true" />
+      </Link>
+    </article>
+  );
+}
+
 export default function DashboardPage() {
   const assistantsQuery = useAssistants();
   const sessionQuery = useCurrentSession();
   const [search, setSearch] = useState('');
   const session = sessionQuery.data;
-  const firstName = session?.user.name.trim().split(/\s+/)[0] || null;
   const permissions = session?.permissions ?? [];
   const canViewCatalog = permissions.includes('assistants.read');
   const canStartChat = canViewCatalog && permissions.includes('agent_runs.create');
@@ -82,168 +141,151 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="orchestra-front-page w-full space-y-7 animate-fade-in pb-4">
-        <OrchestraPageBanner>
-          <div className="orchestra-banner-heading">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <LayoutDashboard className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  {firstName ? `Olá, ${firstName}!` : 'Olá!'}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-                  Como a inteligência artificial pode ajudar você hoje?
-                </p>
-              </div>
-            </div>
-          </div>
-          <label className="orchestra-banner-toolbar orchestra-search-field flex w-full max-w-[85%] items-center gap-3 rounded-xl border border-input bg-white px-4 py-3 shadow-sm max-lg:max-w-full">
-              <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="sr-only">Buscar assistentes na Home</span>
-              <input
-                type="search"
-                aria-label="Buscar assistentes na Home"
-                placeholder="Buscar um assistente..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-            </label>
-        </OrchestraPageBanner>
+      <div className="orchestra-front-page orchestra-home w-full pb-4">
+        <OrchestraPageBanner
+          variant="institutional"
+          eyebrow="Boas-vindas ao Orchestra IA"
+          title="Transforme tarefas do seu dia a dia com o apoio da inteligência artificial."
+          subtitle="Converse com assistentes especializados, consulte conhecimentos da empresa e ganhe mais produtividade, segurança e agilidade."
+          decoration={<img src={heroArtwork} className="orchestra-banner-artwork" alt="" width={336} height={292} />}
+        />
 
-        <section aria-labelledby="home-assistants-heading" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <MessageSquareText className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-              <div>
-                <h2 id="home-assistants-heading" className="text-xl font-semibold tracking-tight">Assistentes disponíveis</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">Escolha um assistente para começar.</p>
+        <div className="orchestra-home__sections">
+          <section aria-labelledby="home-assistants-heading" className="space-y-4">
+            <HomeSectionHeading
+              id="home-assistants-heading"
+              title="Assistentes em destaque"
+              description="Comece por um dos assistentes disponíveis para você."
+              icon={moduleIcons.assistants}
+            >
+              <div className="orchestra-home__assistant-tools flex min-w-0 flex-wrap items-center gap-3">
+                <label className="orchestra-search-field flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-input bg-card px-3 shadow-sm">
+                  <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="sr-only">Buscar assistentes na Home</span>
+                  <input
+                    type="search"
+                    placeholder="Buscar assistentes"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    className="w-full min-w-0 bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
+                  />
+                </label>
+                {canViewCatalog && (
+                  <Link to="/assistants" className="orchestra-home__action">
+                    Ver todos os assistentes <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
-            </div>
-            {canViewCatalog && (
-              <Link to="/app/assistants" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-                Ver todos os assistentes <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            )}
-          </div>
+            </HomeSectionHeading>
 
-          <QueryState
-            query={assistantsQuery}
-            loading={<ListLoading rows={3} />}
-            errorTitle="Não foi possível carregar os assistentes"
-            errorDescription="Verifique sua conexão e tente novamente."
-          >
-            {availableAssistants.length === 0 ? (
-              <div className="rounded-2xl border border-dashed bg-card px-6 py-10 text-center" role="status">
-                <h3 className="font-semibold">Nenhum assistente disponível no momento</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Os assistentes publicados e autorizados aparecerão aqui quando estiverem disponíveis para conversar.
-                </p>
+            <QueryState
+              query={assistantsQuery}
+              loading={<ListLoading rows={3} />}
+              errorTitle="Não foi possível carregar os assistentes"
+              errorDescription="Verifique sua conexão e tente novamente."
+            >
+              {availableAssistants.length === 0 ? (
+                <div className="orchestra-card orchestra-home__empty">
+                  <EmptyState
+                    compact
+                    role="status"
+                    icon={<moduleIcons.assistants className="size-6" />}
+                    title="Nenhum assistente disponível no momento"
+                    description="Os assistentes publicados e autorizados aparecerão aqui quando estiverem disponíveis para conversar."
+                  />
+                </div>
+              ) : visibleAssistants.length === 0 ? (
+                <div className="orchestra-card orchestra-home__empty">
+                  <EmptyState
+                    compact
+                    role="status"
+                    icon={<Search className="size-6" />}
+                    title="Nenhum assistente encontrado para essa busca"
+                    description="Experimente outro nome ou descrição."
+                    action={<Button variant="outline" size="sm" onClick={() => setSearch('')}>Limpar busca</Button>}
+                  />
+                </div>
+              ) : (
+                <div className="orchestra-home__assistant-grid">
+                  {visibleAssistants.map((assistant) => <AssistantCard key={assistant.id} assistant={assistant} />)}
+                </div>
+              )}
+            </QueryState>
+          </section>
+
+          <section aria-labelledby="home-conversations-heading" className="space-y-4">
+            <HomeSectionHeading
+              id="home-conversations-heading"
+              title="Minhas conversas recentes"
+              description="Retome suas últimas interações."
+              icon={moduleIcons.chat}
+            >
+              {canViewChat && (
+                <Link to="/chat" className="orchestra-home__action">
+                  Ver todas as conversas <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+            </HomeSectionHeading>
+
+            {!canViewChat ? (
+              <div className="orchestra-card px-5 py-6 text-sm text-muted-foreground" role="status">
+                O histórico de conversas não está disponível para este perfil.
               </div>
-            ) : visibleAssistants.length === 0 ? (
-              <div className="rounded-2xl border border-dashed bg-card px-6 py-10 text-center" role="status">
-                <h3 className="font-semibold">Nenhum assistente encontrado para essa busca</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Experimente outro nome ou descrição.</p>
-                <Button className="mt-4" variant="outline" size="sm" onClick={() => setSearch('')}>Limpar busca</Button>
+            ) : recent.isLoading ? (
+              <ListLoading rows={3} />
+            ) : recent.isError && recent.items.length === 0 ? (
+              <div className="orchestra-card flex flex-wrap items-center justify-between gap-3 px-5 py-6" role="status">
+                <p className="text-sm text-muted-foreground">Não foi possível carregar suas conversas recentes.</p>
+                <Button variant="outline" size="sm" onClick={recent.refresh}>Tentar novamente</Button>
+              </div>
+            ) : recent.items.length === 0 ? (
+              <div className="orchestra-card flex flex-wrap items-center justify-between gap-3 px-5 py-4" role="status">
+                <p className="text-sm text-muted-foreground">Nenhuma conversa recente para exibir.</p>
+                <Link to="/chat" className="orchestra-home__action">
+                  Escolher um assistente <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </Link>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleAssistants.map((assistant) => (
-                  <article key={assistant.id} className="flex min-h-[164px] flex-col rounded-2xl border bg-card p-4 shadow-sm transition-all hover:border-primary/25 hover:shadow-md">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/5 to-primary/15 text-primary">
-                        <AssistantIcon assistant={assistant} />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="line-clamp-1 text-sm font-semibold leading-snug" title={assistant.name}>{assistant.name}</h3>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {assistant.description || 'Sem descrição cadastrada.'}
-                        </p>
-                      </div>
-                    </div>
+              <ul className="orchestra-card overflow-hidden divide-y divide-border/70">
+                {recent.items.map((item) => (
+                  <li key={item.id}>
                     <Link
-                      to={`/app/chat/${assistant.id}`}
-                      className="mt-auto flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary/[0.075] px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/[0.13] focus-visible:ring-2 focus-visible:ring-primary"
+                      to={`/chat/${item.assistantId}?conversationId=${encodeURIComponent(item.id)}`}
+                      className="group flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:ring-inset sm:gap-5 sm:px-5"
                     >
-                      Iniciar conversa <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border bg-card sm:size-11">
+                        <MessageSquare className="size-5" aria-hidden="true" />
+                      </span>
+                      <div className="orchestra-home__conversation-details min-w-0 flex-1">
+                        <div className="min-w-0">
+                          <p className="orchestra-history-title truncate text-sm text-foreground sm:text-base" title={item.title || 'Conversa sem título'}>
+                            <span className="sr-only">Retomar conversa: </span>
+                            {item.title || 'Conversa sem título'}
+                          </p>
+                          <p className="mt-0.5 truncate text-sm text-muted-foreground" title={item.assistantName}>{item.assistantName}</p>
+                        </div>
+                        <time dateTime={item.updatedAt} className="text-xs text-muted-foreground sm:text-sm">
+                          {formatConversationDate(item.updatedAt)}
+                        </time>
+                      </div>
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary-ink transition-colors group-hover:bg-primary/15">
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </span>
                     </Link>
-                  </article>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </QueryState>
-        </section>
-
-        <section aria-labelledby="home-conversations-heading" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <MessageSquare className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-              <div>
-                <h2 id="home-conversations-heading" className="text-xl font-semibold tracking-tight">Suas conversas</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">Continue de onde parou.</p>
-              </div>
-            </div>
-            {canViewChat && (
-              <Link to="/app/chat" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-                Ir para minhas conversas <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+            {recent.isPartialError && (
+              <p role="status" className="text-xs text-muted-foreground">
+                Algumas conversas não puderam ser consultadas agora.
+                <button type="button" className="ml-1 font-semibold text-primary-ink hover:underline" onClick={recent.refresh}>
+                  Tentar novamente
+                </button>
+              </p>
             )}
-          </div>
-
-          {!canViewChat ? (
-            <div className="rounded-2xl border bg-card px-5 py-6 text-sm text-muted-foreground" role="status">
-              O histórico de conversas não está disponível para este perfil.
-            </div>
-          ) : recent.isLoading ? (
-            <ListLoading rows={3} />
-          ) : recent.isError && recent.items.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-6" role="status">
-              <p className="text-sm text-muted-foreground">Não foi possível carregar suas conversas recentes.</p>
-              <Button variant="outline" size="sm" onClick={recent.refresh}>Tentar novamente</Button>
-            </div>
-          ) : recent.items.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-6" role="status">
-              <p className="text-sm text-muted-foreground">Nenhuma conversa recente para exibir.</p>
-              <Link to="/app/chat" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-                Escolher um assistente <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-              {recent.items.map((item) => (
-                <Link
-                  key={item.id}
-                  to={`/app/chat/${item.assistantId}?conversationId=${encodeURIComponent(item.id)}`}
-                  className="group flex min-w-0 items-center gap-3 border-b border-border/70 px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/50 sm:gap-4"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-white text-muted-foreground">
-                    <MessageSquare className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="orchestra-history-title truncate text-sm font-semibold text-foreground">{item.title || 'Conversa sem título'}</p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.assistantName}</p>
-                  </div>
-                  <time dateTime={item.updatedAt} className="hidden shrink-0 text-xs text-muted-foreground sm:block">
-                    {formatConversationDate(item.updatedAt)}
-                  </time>
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/[0.075] text-primary transition-colors group-hover:bg-primary/[0.14]">
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-          {recent.isPartialError && (
-            <p role="status" className="text-xs text-muted-foreground">
-              Algumas conversas não puderam ser consultadas agora.
-              <button type="button" className="ml-1 font-semibold text-primary hover:underline" onClick={recent.refresh}>
-                Tentar novamente
-              </button>
-            </p>
-          )}
-        </section>
+          </section>
+        </div>
       </div>
     </AppShell>
   );

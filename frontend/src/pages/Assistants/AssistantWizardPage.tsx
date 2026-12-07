@@ -1,3 +1,5 @@
+import { OrchestraPageBanner } from '@/components/shared/OrchestraPageBanner';
+import './assistant-wizard.css';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/shared/AppShell';
@@ -243,7 +245,7 @@ export default function AssistantWizardPage() {
         publish ? `Assistente "${formData.name}" publicado com sucesso!` : `Assistente "${formData.name}" salvo como rascunho!`,
         { description: isEditing ? 'Alteracoes salvas' : 'Assistente criado' }
       );
-      navigate('/app/assistants');
+      navigate('/assistants');
     } catch (error) {
       if (error instanceof AssistantWizardSaveError) {
         toast.error('Salvamento parcial', {
@@ -251,7 +253,7 @@ export default function AssistantWizardPage() {
           duration: 8000,
         });
         if (!isEditing) {
-          navigate(`/app/assistants/${error.assistantId}/edit`);
+          navigate(`/assistants/${error.assistantId}/edit`);
         }
         return;
       }
@@ -696,7 +698,7 @@ export default function AssistantWizardPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             O detalhe do assistente ou seus vínculos reais de conhecimento não puderam ser carregados. Nenhuma alteração foi enviada.
           </p>
-          <Button className="mt-4" variant="outline" onClick={() => navigate('/app/assistants')}>
+          <Button className="mt-4" variant="outline" onClick={() => navigate('/assistants')}>
             <ArrowLeft className="mr-1 h-4 w-4" /> Voltar
           </Button>
         </div>
@@ -716,20 +718,26 @@ export default function AssistantWizardPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl animate-fade-in">
-        <button onClick={() => navigate('/app/assistants')} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
-          <ArrowLeft className="h-3.5 w-3.5" /> Voltar para Assistants
+      <div className="orchestra-front-page orchestra-assistant-wizard animate-fade-in">
+        <OrchestraPageBanner
+          labelledBy="assistant-wizard-title"
+          variant="institutional"
+          decoration="wave"
+          size="compact"
+          title={isEditing ? `Editar: ${formData.name || 'Assistente'}` : 'Criar Assistente'}
+          subtitle={isEditing ? 'Atualize as configurações do assistente.' : 'Configure seu assistente corporativo em etapas guiadas.'}
+          breadcrumbs={
+            <button onClick={() => navigate('/assistants')} className="assistant-wizard-back">
+          <ArrowLeft className="h-3.5 w-3.5" /> Voltar para Assistentes
         </button>
-        <h1 className="text-2xl font-bold mb-1">{isEditing ? `Editar: ${formData.name || 'Assistente'}` : 'Criar Assistente'}</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          {isEditing ? 'Atualize as configurações do assistente.' : 'Configure seu assistente corporativo em etapas guiadas.'}
-        </p>
+          }
+        />
 
-        <div className="flex gap-8">
+        <div className="assistant-wizard-layout">
           {/* Stepper sidebar */}
-          <div className="hidden lg:block w-56 shrink-0">
-            <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-1">
-              <nav className="space-y-0.5">
+          <div className="assistant-wizard-sidebar">
+            <div className="assistant-wizard-sidebar-inner">
+              <nav className="assistant-wizard-steps" aria-label="Etapas de configuracao do assistente">
                 {steps.map((step, i) => {
                   const Icon = step.icon;
                   const isActive = i === currentStep;
@@ -739,12 +747,13 @@ export default function AssistantWizardPage() {
                     <button
                       key={i}
                       onClick={() => setCurrentStep(i)}
+                      aria-current={isActive ? "step" : undefined}
                       className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors ${
                         isActive ? 'bg-primary/10 text-primary font-medium' :
                         isDone ? 'text-foreground' : 'text-muted-foreground hover:bg-muted/50'
                       }`}
                     >
-                      <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs shrink-0 ${
+                      <div className={`assistant-wizard-step-number ${
                         isActive ? 'gradient-primary text-primary-foreground' :
                         isDone && isValid ? 'bg-success text-success-foreground' :
                         isDone && !isValid ? 'bg-warning text-warning-foreground' :
@@ -758,8 +767,8 @@ export default function AssistantWizardPage() {
                 })}
               </nav>
 
-              <div className="mt-6 rounded-lg border bg-muted/30 p-4 space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Scores</h4>
+              <div className="assistant-wizard-scores">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Indicadores</h4>
                 <ScoreBar label="Robustez" value={scores.robustness} color="primary" />
                 <ScoreBar label="Cobertura" value={scores.coverage} color="info" />
                 <div className="flex justify-between items-center text-xs">
@@ -777,9 +786,9 @@ export default function AssistantWizardPage() {
           </div>
 
           {/* Content */}
-          <div className="flex-1 min-w-0">
+          <div className="assistant-wizard-main">
             {/* Mobile progress */}
-            <div className="lg:hidden mb-4">
+            <div className="assistant-wizard-mobile-progress">
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
                 <span>Etapa {currentStep + 1} de {steps.length}</span>
                 <span>{Math.round(((currentStep + 1) / steps.length) * 100)}%</span>
@@ -789,8 +798,8 @@ export default function AssistantWizardPage() {
               </div>
             </div>
 
-            <div className="rounded-lg border bg-card p-4 sm:p-6">
-              <div className="mb-6">
+            <div className="assistant-wizard-panel">
+              <div className="assistant-wizard-panel-heading">
                 <h2 className="text-lg font-semibold flex items-center gap-2">
                   {(() => { const Icon = steps[currentStep].icon; return <Icon className="h-5 w-5 text-primary" />; })()}
                   {steps[currentStep].label}
@@ -802,11 +811,12 @@ export default function AssistantWizardPage() {
                   Esta versão é legada e não possui <code>configuration</code> estruturada. Os campos não foram inventados; as instruções anteriores serão preservadas em uma seção legada ao salvar.
                 </div>
               )}
-              {renderStepContent()}
-            </div>
+              <div className="assistant-wizard-fields">
+                {renderStepContent()}
+              </div>
 
             {/* Navigation */}
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="assistant-wizard-navigation">
               <Button className="w-full sm:w-auto" variant="outline" onClick={() => setCurrentStep(Math.max(0, currentStep - 1))} disabled={currentStep === 0}>
                 <ArrowLeft className="h-4 w-4 mr-1" /> Anterior
               </Button>
@@ -835,6 +845,7 @@ export default function AssistantWizardPage() {
                   </Button>
                 )}
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -898,7 +909,7 @@ function ReviewStep({ formData, scores, stepValidation }: {
   const completedCount = checklist.filter(c => c.ok).length;
 
   return (
-    <div className="space-y-5">
+    <div className="assistant-wizard-review space-y-5">
       {/* Scores */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <div className="rounded-lg border p-4 text-center">

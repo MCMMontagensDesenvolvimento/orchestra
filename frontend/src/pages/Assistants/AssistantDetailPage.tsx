@@ -1,3 +1,25 @@
+/* ORCHESTRA IA - Etapa 08.4 */
+/* ORCHESTRA IA - Etapa 08.3.2 */
+import './assistant-dialogs.css';
+import {
+  OrchestraDialog,
+  OrchestraDialogHeader,
+  OrchestraDialogBody,
+  OrchestraDialogFooter,
+  OrchestraDialogNotice,
+} from '@/components/shared/OrchestraDialog';
+import {
+  ShieldCheck as ApprovalDialogIcon,
+  History as RollbackDialogIcon,
+  MessageSquare as FeedbackDialogIcon,
+  ClipboardCheck as TestDialogIcon,
+  BookOpen as KnowledgeBindingDialogIcon,
+  Plug as McpBindingDialogIcon,
+  Download as ExportDialogIcon,
+} from 'lucide-react';
+
+/* ORCHESTRA IA - Etapa 05.2 */
+import './assistant-detail.css';
 import { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shared/AppShell';
@@ -11,7 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import type {
   AgentRun,
@@ -736,25 +758,25 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
 
   return (
     <AppShell>
-      <div className="space-y-6 animate-fade-in">
+      <div className="orchestra-assistant-detail animate-fade-in">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="assistant-detail-breadcrumb">
           <Link to="/assistants" className="hover:text-foreground transition-colors flex items-center gap-1">
-            <ArrowLeft className="h-3.5 w-3.5" /> Assistants
+            <ArrowLeft className="h-3.5 w-3.5" /> Assistentes
           </Link>
           <ChevronRight className="h-3 w-3" />
           <span className="text-foreground">{assistant.name}</span>
         </div>
 
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="assistant-detail-header">
+          <div className="assistant-detail-identity">
+            <div className="assistant-detail-icon">
               <Bot className="h-7 w-7" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-bold">{assistant.name}</h1>
+              <div className="assistant-detail-title-row">
+                <h1 className="assistant-detail-title">{assistant.name}</h1>
                 <StatusBadge status={assistant.status} />
                 {assistant.environment && (
                   <span className={`rounded px-2 py-0.5 text-[10px] font-medium ${assistant.environment === 'production' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
@@ -762,14 +784,14 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                   </span>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground mt-0.5">
+              <p className="assistant-detail-metadata">
                 {assistant.area} · {assistant.owner} · v{assistant.version} · Atualizado em {new Date(assistant.updatedAt).toLocaleDateString('pt-BR')}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="assistant-detail-actions">
             {hasPermission('assistants.update') && (
-              <Button variant="outline" size="sm" onClick={() => navigate(`/app/assistants/${assistant.id}/edit`)}>
+              <Button variant="outline" size="sm" onClick={() => navigate(`/assistants/${assistant.id}/edit`)}>
                 <Edit className="h-3.5 w-3.5 mr-1" />Editar
               </Button>
             )}
@@ -815,19 +837,23 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
         </div>
 
         {/* Tabs */}
-        <div className="border-b">
-          <div className="flex gap-0 overflow-x-auto">
+        <div className="assistant-detail-tabs">
+          <div className="assistant-detail-tabs-list" role="group" aria-label="Paineis do assistente">
             {tabs.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
+                aria-pressed={activeTab === tab.id}
                 className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
                   activeTab === tab.id
                     ? 'border-primary text-primary'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <tab.icon className="h-3.5 w-3.5" />
+                <tab.icon
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
                 {tab.label}
               </button>
             ))}
@@ -836,19 +862,19 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
 
         {/* Tab content */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="assistant-detail-overview">
             {/* KPIs */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <KpiCard label="Conversas" value={assistant.conversations.toLocaleString()} change={12} trend="up" icon={<MessageSquare className="h-5 w-5" />} />
-              <KpiCard label="Custo (mês)" value={`R$ ${assistant.costThisMonth.toFixed(2)}`} change={-5} trend="down" icon={<DollarSign className="h-5 w-5" />} />
-              <KpiCard label="Satisfação" value={assistant.satisfaction > 0 ? `${assistant.satisfaction}%` : '—'} change={assistant.satisfaction > 0 ? 2 : undefined} trend="up" icon={<ThumbsUp className="h-5 w-5" />} />
+            <div className="assistant-detail-kpis">
+              <KpiCard label="Conversas" value={assistant.conversations.toLocaleString('pt-BR')} change={env.useMocks ? 12 : undefined} trend="up" icon={<MessageSquare className="h-5 w-5" />} />
+              <KpiCard label="Custo (mês)" value={assistant.costThisMonth.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} change={env.useMocks ? -5 : undefined} trend="down" icon={<DollarSign className="h-5 w-5" />} />
+              <KpiCard label="Satisfação" value={assistant.satisfaction > 0 ? `${assistant.satisfaction.toLocaleString('pt-BR', { maximumFractionDigits: 20 })}%` : '—'} change={env.useMocks && assistant.satisfaction > 0 ? 2 : undefined} trend="up" icon={<ThumbsUp className="h-5 w-5" />} />
               <KpiCard label="Temperatura" value={assistant.temperature} icon={<Thermometer className="h-5 w-5" />} />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="assistant-detail-summary-grid">
               {/* Description + config summary */}
-              <div className="rounded-lg border bg-card p-5 space-y-4">
-                <h3 className="text-sm font-semibold">Sobre</h3>
+              <div className="assistant-detail-overview-card space-y-4">
+                <h3 className="text-sm font-semibold">Sobre o assistente</h3>
                 <p className="text-sm text-muted-foreground">{assistant.description}</p>
                 {assistant.objective && (
                   <div>
@@ -856,7 +882,7 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                     <p className="text-sm">{assistant.objective}</p>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="assistant-detail-about-values text-sm">
                   <div><p className="text-xs text-muted-foreground">Modelo</p><p className="font-medium">{assistant.model}</p></div>
                   <div><p className="text-xs text-muted-foreground">Fallback</p><p className="font-medium">{assistant.fallbackModel || 'Não configurado'}</p></div>
                   <div><p className="text-xs text-muted-foreground">Persona</p><p className="font-medium">{assistant.persona || '—'}</p></div>
@@ -865,28 +891,28 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
               </div>
 
               {/* Connected resources */}
-              <div className="space-y-4">
-                <div className="rounded-lg border bg-card p-5 space-y-3">
+              <div className="assistant-detail-resource-grid">
+                <div className="assistant-detail-overview-card space-y-3">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-info" /> Bases de Conhecimento ({kbs.length})
                   </h3>
                   {kbs.length > 0 ? kbs.map(kb => (
-                    <div key={kb.id} className="flex items-center justify-between text-sm p-2 rounded-md bg-muted/30">
+                    <div key={kb.id} className="assistant-detail-resource-row">
                       <div>
                         <p className="font-medium">{kb.name}</p>
-                        <p className="text-xs text-muted-foreground">{kb.documentCount} documentos · {kb.totalChunks.toLocaleString()} trechos</p>
+                        <p className="text-xs text-muted-foreground">{kb.documentCount} documentos · {kb.totalChunks.toLocaleString('pt-BR')} trechos</p>
                       </div>
                       <StatusBadge status={kb.status} />
                     </div>
                   )) : <p className="text-sm text-muted-foreground">Nenhuma base vinculada</p>}
                 </div>
 
-                <div className="rounded-lg border bg-card p-5 space-y-3">
+                <div className="assistant-detail-overview-card space-y-3">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <Server className="h-4 w-4 text-warning" /> Ferramentas MCP ({tools.length})
                   </h3>
                   {tools.length > 0 ? tools.map(t => (
-                    <div key={t.id} className="flex items-center justify-between text-sm p-2 rounded-md bg-muted/30">
+                    <div key={t.id} className="assistant-detail-resource-row">
                       <div>
                         <p className="font-mono text-xs font-medium">{t.name}</p>
                         <p className="text-xs text-muted-foreground">{t.description}</p>
@@ -916,8 +942,8 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
             </div>
 
             {/* Recent conversations + versions + feedbacks */}
-            <div className="grid gap-4 lg:grid-cols-3">
-              <div className="rounded-lg border bg-card p-5">
+            <div className="assistant-detail-history-grid">
+              <div className="assistant-detail-overview-card">
                 <h3 className="text-sm font-semibold mb-3">Últimas Conversas</h3>
                 {conversations.length > 0 ? conversations.slice(0, 4).map(c => (
                   <Link key={c.id} to={`/chat/${assistant.id}`} className="flex items-start gap-2 py-2 border-b last:border-0 hover:bg-muted/30 -mx-2 px-2 rounded transition-colors">
@@ -930,7 +956,7 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 )) : <p className="text-sm text-muted-foreground">Nenhuma conversa ainda</p>}
               </div>
 
-              <div className="rounded-lg border bg-card p-5">
+              <div className="assistant-detail-overview-card">
                 <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
                   <GitBranch className="h-4 w-4 text-primary" /> Histórico de Versões
                 </h3>
@@ -946,7 +972,7 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 )) : <p className="text-sm text-muted-foreground">Nenhuma versão registrada</p>}
               </div>
 
-              <div className="rounded-lg border bg-card p-5">
+              <div className="assistant-detail-overview-card">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">Feedbacks Recentes</h3>
                   {hasPermission('assistants.feedback.create') && (
@@ -1505,7 +1531,7 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                     <p className="mt-2 text-sm text-muted-foreground">{kb.description}</p>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center border-t pt-3">
                       <div><p className="text-lg font-bold">{kb.documentCount}</p><p className="text-[10px] text-muted-foreground">Documentos</p></div>
-                      <div><p className="text-lg font-bold">{kb.totalChunks.toLocaleString()}</p><p className="text-[10px] text-muted-foreground">Trechos</p></div>
+                      <div><p className="text-lg font-bold">{kb.totalChunks.toLocaleString('pt-BR')}</p><p className="text-[10px] text-muted-foreground">Trechos</p></div>
                       <div><p className="text-lg font-bold">{kb.size}</p><p className="text-[10px] text-muted-foreground">Tamanho</p></div>
                     </div>
                     <p className="mt-2 text-[10px] text-muted-foreground">Última atualização: {new Date(kb.lastUpdated).toLocaleDateString('pt-BR')}</p>
@@ -1674,7 +1700,7 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                             <span className="text-xs text-success">Automática</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right text-xs">{t.executionCount.toLocaleString()}</td>
+                        <td className="px-4 py-3 text-right text-xs">{t.executionCount.toLocaleString('pt-BR')}</td>
                         <td className="px-4 py-3">
                           <div className="flex justify-end gap-1">
                             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => { setSelectedSandboxToolId(t.id); void handleMcpSandboxPrecheck(t.id); }} disabled={!sandboxMcpToolIds.has(t.id) || mcpSandboxPrecheckMutation.isPending}>
@@ -1824,9 +1850,9 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
         {activeTab === 'analytics' && (env.useMocks ? (
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <KpiCard label="Conversas (mês)" value={assistant.conversations.toLocaleString()} change={12} trend="up" icon={<MessageSquare className="h-5 w-5" />} />
-              <KpiCard label="Custo (mês)" value={`R$ ${assistant.costThisMonth.toFixed(2)}`} change={-5} trend="down" icon={<DollarSign className="h-5 w-5" />} />
-              <KpiCard label="Satisfação" value={assistant.satisfaction > 0 ? `${assistant.satisfaction}%` : '—'} icon={<ThumbsUp className="h-5 w-5" />} />
+              <KpiCard label="Conversas (mês)" value={assistant.conversations.toLocaleString('pt-BR')} change={12} trend="up" icon={<MessageSquare className="h-5 w-5" />} />
+              <KpiCard label="Custo (mês)" value={assistant.costThisMonth.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} change={-5} trend="down" icon={<DollarSign className="h-5 w-5" />} />
+              <KpiCard label="Satisfação" value={assistant.satisfaction > 0 ? `${assistant.satisfaction.toLocaleString('pt-BR', { maximumFractionDigits: 20 })}%` : '—'} icon={<ThumbsUp className="h-5 w-5" />} />
               <KpiCard label="Feedbacks" value={feedbacks.length} icon={<Zap className="h-5 w-5" />} />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
@@ -1837,7 +1863,23 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 13% 91%)" />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={v => v.slice(5)} />
                     <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: '1px solid hsl(var(--border))',
+                        backgroundColor: 'hsl(var(--popover))',
+                        color: 'hsl(var(--popover-foreground))',
+                        boxShadow: '0 8px 24px rgb(15 23 42 / 12%)',
+                        fontSize: '0.8125rem',
+                      }}
+                      labelStyle={{
+                        fontWeight: 600,
+                        color: 'hsl(var(--foreground))',
+                      }}
+                      itemStyle={{
+                        color: 'hsl(var(--popover-foreground))',
+                      }}
+                    />
                     <Area type="monotone" dataKey="conversations" stroke="hsl(16, 99%, 55%)" fill="hsl(16, 99%, 55%)" fillOpacity={0.15} />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -1849,7 +1891,23 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 13% 91%)" />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={v => v.slice(5)} />
                     <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: '1px solid hsl(var(--border))',
+                        backgroundColor: 'hsl(var(--popover))',
+                        color: 'hsl(var(--popover-foreground))',
+                        boxShadow: '0 8px 24px rgb(15 23 42 / 12%)',
+                        fontSize: '0.8125rem',
+                      }}
+                      labelStyle={{
+                        fontWeight: 600,
+                        color: 'hsl(var(--foreground))',
+                      }}
+                      itemStyle={{
+                        color: 'hsl(var(--popover-foreground))',
+                      }}
+                    />
                     <Bar dataKey="cost" fill="hsl(16, 99%, 55%)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -1906,11 +1964,17 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
         )}
 
         <Dialog open={approvalDialogOpen} onOpenChange={setApprovalDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Solicitar approval</DialogTitle>
-              <DialogDescription>Crie uma solicitação auditável para uma ação sensível.</DialogDescription>
-            </DialogHeader>
+          <OrchestraDialog
+            dialogSize="md"
+            className="assistant-module-dialog assistant-approval-dialog"
+          >
+            <OrchestraDialogHeader
+              title="Solicitar approval"
+              description={<>Crie uma solicitação auditável para uma ação sensível.</>}
+              icon={<ApprovalDialogIcon />}
+            />
+            <OrchestraDialogBody>
+
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Ação</Label>
@@ -1942,21 +2006,29 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 <Textarea value={approvalForm.reason} onChange={e => setApprovalForm(prev => ({ ...prev, reason: e.target.value }))} rows={3} />
               </div>
             </div>
-            <DialogFooter>
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
+
               <Button variant="outline" onClick={() => setApprovalDialogOpen(false)}>Cancelar</Button>
               <Button onClick={() => { void handleCreateApproval(); }} disabled={createApprovalMutation.isPending}>
                 Solicitar
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </OrchestraDialogFooter>
+          </OrchestraDialog>
         </Dialog>
 
         <Dialog open={rollbackDialogOpen} onOpenChange={setRollbackDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Rollback de publicação</DialogTitle>
-              <DialogDescription>Promova uma versão anterior como publicação ativa.</DialogDescription>
-            </DialogHeader>
+          <OrchestraDialog
+            dialogSize="md"
+            className="assistant-module-dialog assistant-rollback-dialog"
+          >
+            <OrchestraDialogHeader
+              title="Rollback de publicação"
+              description={<>Promova uma versão anterior como publicação ativa.</>}
+              icon={<RollbackDialogIcon />}
+            />
+            <OrchestraDialogBody>
+
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Versão</Label>
@@ -1974,21 +2046,33 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 <Textarea value={rollbackReason} onChange={e => setRollbackReason(e.target.value)} rows={3} placeholder="Descreva o motivo operacional do rollback." />
               </div>
             </div>
-            <DialogFooter>
+
+              <OrchestraDialogNotice>
+                A versão selecionada substituirá a publicação ativa, caso a operação seja autorizada.
+              </OrchestraDialogNotice>
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
+
               <Button variant="outline" onClick={() => setRollbackDialogOpen(false)}>Cancelar</Button>
               <Button onClick={() => { void handleRollback(); }} disabled={!rollbackVersionId || rollbackMutation.isPending}>
                 Aplicar rollback
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </OrchestraDialogFooter>
+          </OrchestraDialog>
         </Dialog>
 
         <Dialog open={feedbackDialogOpen} onOpenChange={setFeedbackDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Registrar feedback</DialogTitle>
-              <DialogDescription>Feedback associado ao assistente e, quando houver, à publicação ativa.</DialogDescription>
-            </DialogHeader>
+          <OrchestraDialog
+            dialogSize="md"
+            className="assistant-module-dialog assistant-feedback-dialog"
+          >
+            <OrchestraDialogHeader
+              title="Registrar feedback"
+              description={<>Feedback associado ao assistente e, quando houver, à publicação ativa.</>}
+              icon={<FeedbackDialogIcon />}
+            />
+            <OrchestraDialogBody>
+
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Avaliação</Label>
@@ -2006,21 +2090,29 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 <Textarea value={feedbackForm.comment} onChange={e => setFeedbackForm(prev => ({ ...prev, comment: e.target.value }))} rows={4} />
               </div>
             </div>
-            <DialogFooter>
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
+
               <Button variant="outline" onClick={() => setFeedbackDialogOpen(false)}>Cancelar</Button>
               <Button onClick={() => { void handleCreateFeedback(); }} disabled={createFeedbackMutation.isPending}>
                 Registrar
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </OrchestraDialogFooter>
+          </OrchestraDialog>
         </Dialog>
 
         <Dialog open={testDialogOpen} onOpenChange={setTestDialogOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Registrar teste manual</DialogTitle>
-              <DialogDescription>Resultado simulado/manual, sem chamada a runtime ou provedor de IA.</DialogDescription>
-            </DialogHeader>
+          <OrchestraDialog
+            dialogSize="lg"
+            className="assistant-module-dialog assistant-test-dialog"
+          >
+            <OrchestraDialogHeader
+              title="Registrar teste manual"
+              description={<>Resultado simulado/manual, sem chamada a runtime ou provedor de IA.</>}
+              icon={<TestDialogIcon />}
+            />
+            <OrchestraDialogBody>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label>Entrada</Label>
@@ -2054,21 +2146,29 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 <Textarea value={testForm.notes} onChange={e => setTestForm(prev => ({ ...prev, notes: e.target.value }))} rows={3} />
               </div>
             </div>
-            <DialogFooter>
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
+
               <Button variant="outline" onClick={() => setTestDialogOpen(false)}>Cancelar</Button>
               <Button onClick={() => { void handleCreateTestResult(); }} disabled={!testForm.input || !testForm.actualOutput || createTestResultMutation.isPending}>
                 Registrar teste
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </OrchestraDialogFooter>
+          </OrchestraDialog>
         </Dialog>
 
         <Dialog open={knowledgeBindingDialogOpen} onOpenChange={setKnowledgeBindingDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Vincular Base de Conhecimento</DialogTitle>
-              <DialogDescription>Crie um binding governado em modo retrieval placeholder.</DialogDescription>
-            </DialogHeader>
+          <OrchestraDialog
+            dialogSize="md"
+            className="assistant-module-dialog assistant-knowledge-dialog"
+          >
+            <OrchestraDialogHeader
+              title="Vincular Base de Conhecimento"
+              description={<>Crie um binding governado em modo retrieval placeholder.</>}
+              icon={<KnowledgeBindingDialogIcon />}
+            />
+            <OrchestraDialogBody>
+
             {availableKnowledgeBases.length > 0 ? (
               <div className="space-y-2">
                 <Label>Base</Label>
@@ -2084,25 +2184,33 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
             ) : (
               <p className="text-sm text-muted-foreground">Não há bases disponíveis para vincular.</p>
             )}
-            <DialogFooter>
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
+
               <Button variant="outline" onClick={() => setKnowledgeBindingDialogOpen(false)}>Cancelar</Button>
               <Button onClick={() => { void handleBindKnowledgeBase(); }} disabled={!selectedKnowledgeBaseId || createKnowledgeBindingMutation.isPending}>
                 Vincular
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </OrchestraDialogFooter>
+          </OrchestraDialog>
         </Dialog>
 
         <Dialog open={mcpBindingDialogOpen} onOpenChange={setMcpBindingDialogOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Vincular ferramenta MCP</DialogTitle>
-              <DialogDescription>
+          <OrchestraDialog
+            dialogSize="md"
+            className="assistant-module-dialog assistant-mcp-dialog"
+          >
+            <OrchestraDialogHeader
+              title="Vincular ferramenta MCP"
+              description={<>
                 {selectedMcpBindingTool && isRemoteMaterializedMcpTool(selectedMcpBindingTool)
                   ? 'A ferramenta será associada ao Assistant em estado governado e desabilitado, sem execução MCP real.'
                   : 'Crie um vínculo governado em modo sandbox, sem execução MCP real.'}
-              </DialogDescription>
-            </DialogHeader>
+              </>}
+              icon={<McpBindingDialogIcon />}
+            />
+            <OrchestraDialogBody>
+
 
             {availableMcpTools.length > 0 ? (
               <div className="space-y-3">
@@ -2166,8 +2274,9 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                 Não há ferramentas disponíveis para vincular.
               </p>
             )}
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
 
-            <DialogFooter>
               <Button
                 variant="outline"
                 onClick={() => setMcpBindingDialogOpen(false)}
@@ -2182,8 +2291,8 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
                   ? 'Vincular governada'
                   : 'Vincular'}
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </OrchestraDialogFooter>
+          </OrchestraDialog>
         </Dialog>
       </div>
     </AppShell>
@@ -2349,8 +2458,8 @@ function PromptCompiledTab({ assistant, kbs, tools, compiledPrompt }: {
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-sm font-semibold flex items-center gap-2"><FileCode className="h-4 w-4 text-primary" />Prompt Compilado</h3>
           <Badge variant="secondary" className="text-[10px] gap-1"><Hash className="h-2.5 w-2.5" />{sections.length} seções</Badge>
-          <Badge variant="outline" className="text-[10px]">~{tokenCount.toLocaleString()} tokens</Badge>
-          <Badge variant="outline" className="text-[10px]">{charCount.toLocaleString()} caracteres</Badge>
+          <Badge variant="outline" className="text-[10px]">~{tokenCount.toLocaleString('pt-BR')} tokens</Badge>
+          <Badge variant="outline" className="text-[10px]">{charCount.toLocaleString('pt-BR')} caracteres</Badge>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-0.5 rounded-md border p-0.5">
@@ -2461,8 +2570,17 @@ function PromptCompiledTab({ assistant, kbs, tools, compiledPrompt }: {
 
       {/* Export dialog */}
       <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Exportar Prompt</DialogTitle><DialogDescription>Escolha o formato para download do prompt compilado.</DialogDescription></DialogHeader>
+        <OrchestraDialog
+          dialogSize="sm"
+          className="assistant-module-dialog assistant-export-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Exportar Prompt"
+            description={<>Escolha o formato para download do prompt compilado.</>}
+            icon={<ExportDialogIcon />}
+          />
+          <OrchestraDialogBody>
+
           <div className="space-y-2">
             {([
               { format: 'md' as const, label: 'Markdown (.md)', desc: 'Formatado com cabeçalhos e listas' },
@@ -2475,7 +2593,8 @@ function PromptCompiledTab({ assistant, kbs, tools, compiledPrompt }: {
               </button>
             ))}
           </div>
-        </DialogContent>
+          </OrchestraDialogBody>
+        </OrchestraDialog>
       </Dialog>
     </div>
   );

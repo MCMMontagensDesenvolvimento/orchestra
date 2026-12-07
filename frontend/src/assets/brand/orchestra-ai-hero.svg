@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="292" viewBox="0 0 336 292" fill="none">
+  <defs>
+    <path id="front" d="M106 20 228 31c17 1 26 13 21 29l-31 105c-5 16-16 24-33 22L67 172c-17-2-26-13-21-29L78 44c5-16 12-25 28-24Z"/>
+    <path id="middle" d="M132 43 255 59c17 2 27 13 22 31l-31 108c-5 16-16 23-32 21L89 214c-17-2-25-14-20-30L103 70c5-17 12-28 29-27Z"/>
+    <path id="orange" d="M152 58 255 72c17 2 25 13 21 28l-29 97c-4 16-16 24-31 22l-101-15c-16-2-25-13-20-29l28-94c5-16 13-25 29-23Z"/>
+    <path id="back" d="M161 93 275 110c16 2 24 13 19 29l-27 89c-5 17-16 23-32 21l-115-19c-15-3-23-14-18-28l30-86c5-16 13-25 29-23Z"/>
+
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(191 200) rotate(11) scale(151 81)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF781B" stop-opacity=".46"/>
+      <stop offset=".52" stop-color="#FF8F46" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#FFAD75" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow" cx="0" cy="0" r="1" gradientTransform="translate(202 231) rotate(10) scale(99 48)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D74706" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#EC661E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="back-glass" x1="235" y1="111" x2="181" y2="249" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF8849" stop-opacity=".37"/>
+      <stop offset=".55" stop-color="#FFAC7A" stop-opacity=".29"/>
+      <stop offset="1" stop-color="#FFF5E9" stop-opacity=".65"/>
+    </linearGradient>
+    <linearGradient id="back-rim" x1="151" y1="104" x2="237" y2="248" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF5E6" stop-opacity=".37"/>
+      <stop offset=".54" stop-color="#FFFBF5" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#FFFCF8" stop-opacity=".99"/>
+    </linearGradient>
+    <linearGradient id="middle-glass" x1="121" y1="46" x2="223" y2="217" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE4D2" stop-opacity=".56"/>
+      <stop offset=".5" stop-color="#FFB27D" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#FFD0A4" stop-opacity=".63"/>
+    </linearGradient>
+    <linearGradient id="middle-rim" x1="155" y1="49" x2="193" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF9EE" stop-opacity=".35"/>
+      <stop offset=".48" stop-color="#FFE2C7" stop-opacity=".21"/>
+      <stop offset="1" stop-color="#FFF1D5" stop-opacity=".81"/>
+    </linearGradient>
+    <radialGradient id="plate-color" cx="0" cy="0" r="1" gradientTransform="translate(174 121) rotate(-26) scale(109 94)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF5804"/>
+      <stop offset=".56" stop-color="#FF6306"/>
+      <stop offset=".76" stop-color="#FF812C" stop-opacity=".94"/>
+      <stop offset=".94" stop-color="#FF9C5B" stop-opacity=".63"/>
+      <stop offset="1" stop-color="#FFAA74" stop-opacity=".45"/>
+    </radialGradient>
+    <radialGradient id="plate-shade" cx="0" cy="0" r="1" gradientTransform="translate(169 128) rotate(32) scale(92 69)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E63700" stop-opacity=".48"/>
+      <stop offset=".65" stop-color="#F24500" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#FF7819" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plate-rim" x1="147" y1="57" x2="213" y2="219" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0D2" stop-opacity=".63"/>
+      <stop offset=".35" stop-color="#FFD4AA" stop-opacity=".21"/>
+      <stop offset=".83" stop-color="#FFBD85" stop-opacity=".27"/>
+      <stop offset="1" stop-color="#FFE3B7" stop-opacity=".82"/>
+    </linearGradient>
+    <linearGradient id="front-glass" x1="111" y1="18" x2="183" y2="189" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFDDCD" stop-opacity=".68"/>
+      <stop offset=".34" stop-color="#FFD1AE" stop-opacity=".14"/>
+      <stop offset=".68" stop-color="#FFC693" stop-opacity=".025"/>
+      <stop offset="1" stop-color="#FFD8AA" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="front-rim" x1="73" y1="71" x2="229" y2="164" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDF9" stop-opacity=".98"/>
+      <stop offset=".51" stop-color="#FFF0E2" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#FFFCF2" stop-opacity=".99"/>
+    </linearGradient>
+    <radialGradient id="reflection" cx="0" cy="0" r="1" gradientTransform="translate(93 55) rotate(32) scale(121 39)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0E4" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#FFF0E4" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="diffusion" x="-25%" y="-30%" width="150%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="letter-shadow" x="-30%" y="-30%" width="170%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#B73501" flood-opacity=".27"/>
+    </filter>
+  </defs>
+
+  <path fill="url(#glow)" d="M12 100h324v192H12z"/>
+  <path fill="url(#shadow)" d="M82 168h240v124H82z"/>
+  <use href="#back" transform="translate(1 6)" fill="#E97A3F" opacity=".14" filter="url(#diffusion)"/>
+  <use href="#back" fill="url(#back-glass)" stroke="url(#back-rim)" stroke-width="1.65"/>
+
+  <use href="#middle" fill="url(#middle-glass)" stroke="url(#middle-rim)" stroke-width="1.4"/>
+  <use href="#orange" fill="url(#plate-color)"/>
+  <use href="#orange" fill="url(#plate-shade)" stroke="url(#plate-rim)" stroke-width="1.4"/>
+  <use href="#front" fill="url(#front-glass)"/>
+  <use href="#front" fill="url(#reflection)"/>
+  <use href="#front" stroke="url(#front-rim)" stroke-width="1.75"/>
+  <path d="M46 143c-5 16 4 27 21 29l118 15c17 2 28-6 33-22" stroke="#FFF3DC" stroke-opacity=".58" stroke-width="1.35" stroke-linecap="round"/>
+
+  <g filter="url(#letter-shadow)">
+    <path fill="#FFFCF7" fill-rule="evenodd" d="M0 0h10v48H0zm34 0h11l19 48H52l-4.1-11.3H29.4L25.2 48H13.5zm-1.5 28h12.2L38.7 11Z" transform="matrix(1 .11 -.29 1 146 88)"/>
+  </g>
+</svg>

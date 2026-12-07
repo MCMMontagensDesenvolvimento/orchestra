@@ -11,7 +11,7 @@ export const useAnalytics = (enabled = true) =>
 
 export const useRuntimeRuns = (filters: RuntimeRunFilters) =>
   useQuery({
-    queryKey: queryKeys.analytics.runs(filters),
+    queryKey: queryKeys.analytics.runs({ ...filters }),
     queryFn: () => analyticsService.runtimeRuns(filters),
   });
 

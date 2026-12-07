@@ -1,0 +1,604 @@
+/* =========================================================
+ * ORCHESTRA IA - Etapa 08.2
+ * Design System compartilhado de modais.
+ *
+ * Todos os estilos sao optativos e isolados.
+ * Os componentes legados permanecem intactos.
+ * ========================================================= */
+
+.orchestra-dialog-content {
+  --orchestra-dialog-width: 560px;
+  --orchestra-dialog-padding: 24px;
+
+  --orchestra-dialog-ink:
+    hsl(var(--primary-ink, 16 81% 36%));
+
+  --orchestra-dialog-soft:
+    hsl(var(--primary) / 0.09);
+}
+
+.orchestra-dialog--sm {
+  --orchestra-dialog-width: 400px;
+}
+
+.orchestra-dialog--md {
+  --orchestra-dialog-width: 560px;
+}
+
+.orchestra-dialog--lg {
+  --orchestra-dialog-width: 720px;
+}
+
+.orchestra-dialog--xl {
+  --orchestra-dialog-width: 960px;
+}
+
+
+/* Overlay */
+
+.orchestra-dialog-overlay[data-state] {
+  background-color: rgb(16 24 40 / 58%);
+}
+
+
+/* Estrutura principal */
+
+.orchestra-dialog-content[data-state] {
+  display: flex;
+  flex-direction: column;
+
+  width: min(
+    calc(100% - 2rem),
+    var(--orchestra-dialog-width)
+  );
+
+  min-width: 0;
+  max-width: none;
+
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+
+  gap: 0;
+  padding: 0;
+
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+
+  background-color: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+
+  box-shadow:
+    0 24px 64px rgb(15 23 42 / 18%),
+    0 4px 12px rgb(15 23 42 / 8%);
+
+  overflow: hidden;
+}
+
+
+/* Cabecalho */
+
+.orchestra-dialog-content
+.orchestra-dialog-header {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  flex-shrink: 0;
+
+  min-width: 0;
+  gap: 14px;
+
+  padding:
+    var(--orchestra-dialog-padding)
+    calc(var(--orchestra-dialog-padding) + 30px)
+    var(--orchestra-dialog-padding)
+    var(--orchestra-dialog-padding);
+
+  border-bottom: 1px solid hsl(var(--border));
+
+  text-align: left;
+}
+
+.orchestra-dialog-header
+> :not([hidden]) ~ :not([hidden]) {
+  margin: 0;
+}
+
+.orchestra-dialog-header-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 44px;
+  height: 44px;
+
+  border-radius: 11px;
+
+  background: var(--orchestra-dialog-soft);
+  color: var(--orchestra-dialog-ink);
+}
+
+.orchestra-dialog-header-icon > svg {
+  width: 22px;
+  height: 22px;
+
+  stroke-width: 1.8;
+}
+
+.orchestra-dialog-heading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 44px;
+  gap: 5px;
+}
+
+.orchestra-dialog-content
+.orchestra-dialog-title {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  font-weight: 750;
+
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+
+  color: hsl(var(--foreground));
+}
+
+.orchestra-dialog-content
+.orchestra-dialog-description {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+
+  color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+
+
+/* Botao de fechamento */
+
+.orchestra-dialog-content
+.orchestra-dialog-close {
+  top: 16px;
+  right: 16px;
+
+  display: grid;
+  place-items: center;
+
+  width: 32px;
+  height: 32px;
+
+  border: 0;
+  border-radius: 8px;
+
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+
+  opacity: 1;
+}
+
+.orchestra-dialog-content
+.orchestra-dialog-close:hover {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+.orchestra-dialog-content
+.orchestra-dialog-close > svg {
+  width: 18px;
+  height: 18px;
+}
+
+
+/* Corpo com rolagem independente */
+
+.orchestra-dialog-content
+.orchestra-dialog-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+
+  padding: var(--orchestra-dialog-padding);
+
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.orchestra-dialog-body > * {
+  min-width: 0;
+}
+
+
+/* Avisos contextuais */
+
+.orchestra-dialog-notice {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+
+  border: 1px solid hsl(var(--primary) / 0.18);
+  border-radius: 9px;
+
+  background: hsl(var(--primary) / 0.055);
+  color: hsl(var(--foreground) / 0.85);
+
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+
+.orchestra-dialog-notice > svg {
+  margin-top: 2px;
+  color: var(--orchestra-dialog-ink);
+}
+
+
+/* Rodape */
+
+.orchestra-dialog-content
+.orchestra-dialog-footer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+
+  min-width: 0;
+  gap: 10px;
+
+  padding: 16px var(--orchestra-dialog-padding);
+
+  border-top: 1px solid hsl(var(--border));
+
+  background: hsl(var(--card));
+}
+
+.orchestra-dialog-footer
+> :not([hidden]) ~ :not([hidden]) {
+  margin: 0;
+}
+
+.orchestra-dialog-footer > button {
+  min-height: 42px;
+  min-width: 100px;
+
+  padding-inline: 16px;
+
+  border-radius: 9px;
+
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+
+/* Refinamentos exclusivos do modal piloto */
+
+.knowledge-create-dialog
+.orchestra-dialog-body input:not([type="checkbox"]):not([type="radio"]),
+.knowledge-create-dialog
+.orchestra-dialog-body button[role="combobox"] {
+  min-width: 0;
+  min-height: var(--orchestra-form-control-height);
+
+  border-radius: var(--orchestra-form-control-radius);
+}
+
+.knowledge-create-dialog
+.orchestra-dialog-body textarea {
+  min-height: 76px;
+  border-radius: 9px;
+}
+
+.knowledge-create-dialog
+.orchestra-dialog-body label {
+  font-weight: 500;
+}
+
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+  .orchestra-dialog-content {
+    --orchestra-dialog-padding: 16px;
+  }
+
+  .orchestra-dialog-content[data-state] {
+    width: calc(100% - 1rem);
+
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+
+    border-radius: 14px;
+  }
+
+  .orchestra-dialog-content
+  .orchestra-dialog-header {
+    gap: 10px;
+    padding-right: 44px;
+  }
+
+  .orchestra-dialog-header-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+  }
+
+  .orchestra-dialog-header-icon > svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .orchestra-dialog-content
+  .orchestra-dialog-title {
+    font-size: 1.0625rem;
+  }
+
+  .orchestra-dialog-content
+  .orchestra-dialog-close {
+    top: 10px;
+    right: 10px;
+  }
+
+  .orchestra-dialog-content
+  .orchestra-dialog-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+    padding-block: 12px;
+  }
+
+  .orchestra-dialog-footer > button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .knowledge-create-dialog
+  .orchestra-dialog-body .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .knowledge-create-dialog
+  .orchestra-dialog-body .grid-cols-2 > .col-span-2 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-height: 480px) {
+  .orchestra-dialog-content
+  .orchestra-dialog-header {
+    padding-block: 12px;
+  }
+
+  .orchestra-dialog-content
+  .orchestra-dialog-body {
+    padding-block: 12px;
+  }
+
+  .orchestra-dialog-content
+  .orchestra-dialog-footer {
+    padding-block: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orchestra-dialog-content[data-state],
+  .orchestra-dialog-overlay[data-state] {
+    animation: none;
+    transition: none;
+  }
+}
+
+
+/* =========================================================
+ * ORCHESTRA IA - Etapa 08.3.1
+ * Confirmacoes e modais de Bases de Conhecimento.
+ * ========================================================= */
+
+/* Confirmacoes compartilhadas */
+
+.orchestra-confirm-dialog
+.orchestra-dialog-title {
+  font-size: 1.125rem;
+}
+
+.orchestra-confirm-dialog
+.orchestra-dialog-header {
+  align-items: center;
+  padding-block: 20px;
+}
+
+.orchestra-confirm-dialog
+.orchestra-dialog-body {
+  gap: 12px;
+  padding-block: 20px;
+}
+
+.orchestra-confirm-description {
+  font-size: 0.875rem;
+  line-height: 1.75;
+  color: hsl(var(--foreground) / 0.85);
+  overflow-wrap: anywhere;
+}
+
+.orchestra-confirm-dialog--danger
+.orchestra-dialog-header-icon {
+  background: hsl(var(--destructive) / 0.09);
+  color: hsl(var(--destructive));
+}
+
+
+/* Formularios de conhecimento */
+
+:is(
+  .knowledge-edit-dialog,
+  .knowledge-document-dialog,
+  .knowledge-source-dialog
+)
+.orchestra-dialog-body
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+
+:is(
+  .knowledge-edit-dialog,
+  .knowledge-document-dialog,
+  .knowledge-source-dialog
+)
+.orchestra-dialog-body button[role="combobox"] {
+  min-width: 0;
+  min-height: var(--orchestra-form-control-height);
+  border-radius: var(--orchestra-form-control-radius);
+}
+
+:is(
+  .knowledge-edit-dialog,
+  .knowledge-document-dialog,
+  .knowledge-source-dialog
+)
+.orchestra-dialog-body textarea {
+  min-height: 76px;
+  border-radius: 9px;
+}
+
+:is(
+  .knowledge-edit-dialog,
+  .knowledge-document-dialog,
+  .knowledge-source-dialog
+)
+.orchestra-dialog-body label {
+  font-weight: 500;
+}
+
+
+/* Registro de documentos */
+
+.knowledge-document-dialog
+.orchestra-dialog-body .border-dashed {
+  width: 100%;
+  min-height: 132px;
+  padding: 20px;
+
+  border: 1.5px dashed hsl(var(--primary) / 0.35);
+  border-radius: 12px;
+
+  background: hsl(var(--primary) / 0.035);
+
+  text-align: center;
+
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body .border-dashed:hover {
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.07);
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body .border-dashed:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body .border-dashed > svg {
+  box-sizing: content-box;
+
+  width: 24px;
+  height: 24px;
+  padding: 10px;
+
+  border-radius: 11px;
+
+  background: var(--orchestra-dialog-soft);
+  color: var(--orchestra-dialog-ink);
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body .border-dashed > p,
+.knowledge-document-dialog
+.orchestra-dialog-body .border-dashed > span {
+  display: block;
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body .bg-muted\/50 {
+  min-width: 0;
+  padding: 12px;
+
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+}
+
+.knowledge-document-dialog
+.orchestra-dialog-body .bg-muted\/50 > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+  :is(
+    .knowledge-edit-dialog,
+    .knowledge-source-dialog
+  )
+  .orchestra-dialog-body .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(
+    .knowledge-edit-dialog,
+    .knowledge-source-dialog
+  )
+  .orchestra-dialog-body .grid-cols-2 > .col-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .orchestra-confirm-dialog
+  .orchestra-dialog-title {
+    font-size: 1rem;
+  }
+
+  .orchestra-confirm-dialog
+  .orchestra-dialog-header {
+    padding-block: 16px;
+  }
+
+  .orchestra-confirm-dialog
+  .orchestra-dialog-body {
+    padding-block: 16px;
+  }
+}
+
+@media (max-height: 480px) {
+  .orchestra-confirm-dialog
+  .orchestra-dialog-header,
+  .orchestra-confirm-dialog
+  .orchestra-dialog-body {
+    padding-block: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knowledge-document-dialog
+  .orchestra-dialog-body .border-dashed {
+    transition: none;
+  }
+}

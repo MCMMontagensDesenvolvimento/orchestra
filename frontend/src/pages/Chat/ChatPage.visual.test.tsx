@@ -43,10 +43,10 @@ const conversations = [
     title: 'Acompanhamento de obra', updatedAt: '2026-11-15T12:00:00Z' },
 ];
 
-function renderCatalog(path = '/app/chat') {
+function renderCatalog(path = '/chat') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes><Route path="/app/chat" element={<ChatPage />} /></Routes>
+      <Routes><Route path="/chat" element={<ChatPage />} /></Routes>
     </MemoryRouter>,
   );
 }
@@ -70,12 +70,49 @@ describe('VIS-05 catálogo Minhas conversas', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar assistentes ou conversas' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Assistente de Projetos' })).toBeInTheDocument();
     expect(screen.queryByText('Assistente sem publicação')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Iniciar conversa/i })).toHaveAttribute('href', '/app/chat/assistant-1');
+    expect(screen.getByRole('link', { name: /Iniciar conversa/i })).toHaveAttribute('href', '/chat/assistant-1');
     expect(screen.getByText('Relatório semanal').closest('a')).toHaveAttribute('href',
-      '/app/chat/assistant-1?conversationId=conversation-1');
+      '/chat/assistant-1?conversationId=conversation-1');
     expect(mocks.useRecentHomeConversations).toHaveBeenCalledWith(
       expect.any(Array), 'user-1', ['workspace-1'], true, 50,
     );
+  });
+
+  it('exibe contagens reais nos filtros sem icones', () => {
+    renderCatalog();
+
+    const getFilter = (name: RegExp) =>
+      screen.getByRole('button', { name });
+
+    const all = getFilter(/^Todos(?:\s*\d+)?$/);
+    const recent = getFilter(/^Recentes(?:\s*\d+)?$/);
+    const assistants = getFilter(
+      /^Assistentes publicados(?:\s*\d+)?$/
+    );
+
+    expect(all).toHaveTextContent('3');
+    expect(recent).toHaveTextContent('2');
+    expect(assistants).toHaveTextContent('1');
+
+    expect(all.querySelector('svg')).toBeNull();
+    expect(recent.querySelector('svg')).toBeNull();
+    expect(assistants.querySelector('svg')).toBeNull();
+
+    fireEvent.change(
+      screen.getByRole('searchbox', {
+        name: 'Buscar assistentes ou conversas',
+      }),
+      { target: { value: 'relatorio' } },
+    );
+
+    expect(getFilter(/^Todos(?:\s*\d+)?$/))
+      .toHaveTextContent('1');
+
+    expect(getFilter(/^Recentes(?:\s*\d+)?$/))
+      .toHaveTextContent('1');
+
+    expect(getFilter(/^Assistentes publicados(?:\s*\d+)?$/))
+      .toHaveTextContent('0');
   });
 
   it('filtra assistentes e conversas por busca, ignorando acentos', () => {
@@ -90,10 +127,10 @@ describe('VIS-05 catálogo Minhas conversas', () => {
 
   it('alterna entre Recentes e Assistentes publicados usando a rota real', () => {
     renderCatalog();
-    fireEvent.click(screen.getByRole('button', { name: 'Recentes' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Recentes(?:\s*\d+)?$/ }));
     expect(screen.getByText('Relatório semanal')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Iniciar conversa/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Assistentes publicados' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Assistentes publicados(?:\s*\d+)?$/ }));
     expect(screen.getByRole('link', { name: /Iniciar conversa/i })).toBeInTheDocument();
     expect(screen.queryByText('Relatório semanal')).not.toBeInTheDocument();
   });

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 310" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="fold" x1="116" y1="132" x2="803" y2="79" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF991F" stop-opacity="0"/>
+      <stop offset=".32" stop-color="#FFBD70" stop-opacity=".48"/>
+      <stop offset=".63" stop-color="#FFB364" stop-opacity=".31"/>
+      <stop offset="1" stop-color="#FF9C3A" stop-opacity=".48"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="141" y1="184" x2="789" y2="205" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9141" stop-opacity="0"/>
+      <stop offset=".29" stop-color="#FFAA5B" stop-opacity=".39"/>
+      <stop offset=".65" stop-color="#FF8127" stop-opacity=".54"/>
+      <stop offset=".9" stop-color="#FE5917" stop-opacity=".83"/>
+      <stop offset="1" stop-color="#FF8B40" stop-opacity=".58"/>
+    </linearGradient>
+    <linearGradient id="soft-fold" x1="188" y1="178" x2="617" y2="272" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFCB91" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#FFBB78" stop-opacity=".40"/>
+      <stop offset=".74" stop-color="#FF6E25" stop-opacity=".49"/>
+      <stop offset="1" stop-color="#FFAA73" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="145" y1="124" x2="870" y2="75" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE2B4" stop-opacity="0"/>
+      <stop offset=".49" stop-color="#FFE2B4" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#FFF2D8" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="fade" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset=".51" stop-color="#fff"/>
+      <stop offset=".98" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(488 201) rotate(6) scale(278 66)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF883C" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#FF883C" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="soft-bottom">
+      <rect width="880" height="310" fill="url(#fade)"/>
+    </mask>
+  </defs>
+  <rect width="880" height="310" fill="url(#glow)"/>
+  <g mask="url(#soft-bottom)">
+    <path d="M0 154C96 151 133 105 218 121C310 139 394 202 489 180C636 147 706 38 880 2V134C717 113 644 221 506 233C359 245 318 162 222 163C116 162 61 183 0 185Z" fill="url(#fold)"/>
+    <path d="M0 195C85 195 157 145 236 158C339 175 403 213 508 203C652 189 724 91 880 70V145C753 109 687 249 555 253C413 257 352 194 241 194C157 194 86 232 0 230Z" fill="url(#ribbon)"/>
+    <path d="M0 183C101 191 188 155 262 166C362 181 422 254 518 242C653 225 727 126 880 112V194C765 177 691 247 592 270C474 296 397 257 319 221C203 167 93 257 0 246Z" fill="url(#soft-fold)"/>
+    <path d="M0 154C96 151 133 105 218 121C310 139 394 202 489 180C636 147 706 38 880 2" fill="none" stroke="url(#rim)" stroke-width="1.3"/>
+    <path d="M0 195C85 195 157 145 236 158C339 175 403 213 508 203C652 189 724 91 880 70" fill="none" stroke="url(#rim)" stroke-opacity=".56"/>
+  </g>
+</svg>

@@ -28,7 +28,7 @@ const LABELS: Record<string, string> = {
 export function Breadcrumbs() {
   const { pathname } = useLocation();
   const parts = pathname.split('/').filter(Boolean);
-  if (parts.length === 0 || parts[0] !== 'app') return null;
+  if (parts.length === 0 || !["dashboard", "assistants", "knowledge", "mcp", "chat", "analytics", "audit", "admin", "settings", "profile"].includes(parts[0])) return null;
 
   const crumbs = parts.map((seg, i) => {
     const href = '/' + parts.slice(0, i + 1).join('/');
@@ -37,17 +37,17 @@ export function Breadcrumbs() {
   });
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-      <Link to="/app/dashboard" className="hover:text-foreground transition-colors" aria-label="Início">
-        <Home className="h-3.5 w-3.5" />
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      <Link to="/dashboard" className="hover:text-foreground transition-colors" aria-label="Início">
+        <Home aria-hidden="true" className="h-3.5 w-3.5" />
       </Link>
-      {crumbs.slice(1).map((c) => (
+      {crumbs.map((c) => (
         <Fragment key={c.href}>
-          <ChevronRight className="h-3 w-3 opacity-60" />
+          <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0 opacity-60" />
           {c.last ? (
-            <span className="font-medium text-foreground">{c.label}</span>
+            <span aria-current="page" className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">{c.label}</span>
           ) : (
-            <Link to={c.href} className="hover:text-foreground transition-colors">{c.label}</Link>
+            <Link to={c.href} className="min-w-0 transition-colors [overflow-wrap:anywhere] hover:text-foreground">{c.label}</Link>
           )}
         </Fragment>
       ))}

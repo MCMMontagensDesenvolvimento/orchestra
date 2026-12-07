@@ -259,7 +259,8 @@ describe('agent run LLM metadata', () => {
   });
 
   it('keeps fail-closed and simulated flags while allowing only numeric usage', () => {
-    const summary = getAgentRunEventLlmSummary(event('llm.generation_blocked', 1, {
+    // Simulate malformed metadata received at the runtime boundary.
+    const invalidMetadata: unknown = {
       llmProvider: 'openai',
       providerStatus: 'disabled',
       externalProviderCalled: false,
@@ -268,7 +269,15 @@ describe('agent run LLM metadata', () => {
       inputTokens: 10,
       outputTokens: 'not-a-number',
       totalTokens: 10,
-    }));
+    };
+
+    const summary = getAgentRunEventLlmSummary(
+      event(
+        'llm.generation_blocked',
+        1,
+        invalidMetadata as AgentRunEvent['metadata'],
+      ),
+    );
 
     expect(summary).toMatchObject({
       provider: 'openai',

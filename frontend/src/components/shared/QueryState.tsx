@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { isApiError } from '@/services/api/api-error';
 import { HttpStatus } from '@/services/api/http-status';
+import { EmptyState } from './EmptyState';
 
 interface QueryStateProps<T> {
   /** Query do TanStack Query a ser tratada. */
@@ -58,8 +59,10 @@ export function QueryState<T>({
     const forbidden = isApiError(query.error) && query.error.status === HttpStatus.FORBIDDEN;
     if (forbidden) {
       return (
-        <StateCard
-          tone="warn"
+        <EmptyState
+          compact
+          role="status"
+          tone="warning"
           icon={<ShieldAlert className="h-6 w-6" />}
           title={forbiddenTitle}
           description={forbiddenDescription}
@@ -67,7 +70,9 @@ export function QueryState<T>({
       );
     }
     return (
-      <StateCard
+      <EmptyState
+        compact
+        role="status"
         tone="danger"
         icon={<AlertCircle className="h-6 w-6" />}
         title={errorTitle}
@@ -84,8 +89,9 @@ export function QueryState<T>({
 
   if (isEmpty) {
     return (
-      <StateCard
-        tone="muted"
+      <EmptyState
+        compact
+        role="status"
         icon={emptyIcon ?? <Inbox className="h-6 w-6" />}
         title={emptyTitle}
         description={emptyDescription}
@@ -97,12 +103,12 @@ export function QueryState<T>({
   return <>{children}</>;
 }
 
-/** Skeleton genérico de 3 linhas — funciona como loading padrão para listas. */
+/** Skeleton reutilizável para o carregamento de listas. */
 export function ListLoading({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-2" aria-busy="true" aria-live="polite">
       {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton key={i} className="h-16 w-full" />
+        <Skeleton key={i} className="h-16 w-full rounded-[var(--panel-radius)]" />
       ))}
     </div>
   );
@@ -111,35 +117,8 @@ export function ListLoading({ rows = 4 }: { rows?: number }) {
 function DefaultLoading() {
   return (
     <div className="flex items-center justify-center py-16 text-sm text-muted-foreground" aria-busy="true" aria-live="polite">
-      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+      <Loader2 aria-hidden="true" className="mr-2 size-4 text-primary-ink motion-safe:animate-spin" />
       Carregando…
-    </div>
-  );
-}
-
-interface StateCardProps {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  action?: ReactNode;
-  tone: 'muted' | 'danger' | 'warn';
-}
-
-function StateCard({ icon, title, description, action, tone }: StateCardProps) {
-  const toneClasses = {
-    muted: 'bg-muted text-muted-foreground',
-    danger: 'bg-destructive/10 text-destructive',
-    warn: 'bg-warning/10 text-warning',
-  }[tone];
-
-  return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 text-center" role="status">
-      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${toneClasses} mb-4`}>
-        {icon}
-      </div>
-      <h3 className="text-base font-semibold">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

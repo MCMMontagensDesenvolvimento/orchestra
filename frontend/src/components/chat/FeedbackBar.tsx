@@ -1,10 +1,20 @@
+/* ORCHESTRA IA - Etapa 08.3.4-5 */
+import './feedback-dialog.css';
+import {
+  OrchestraDialog,
+  OrchestraDialogHeader,
+  OrchestraDialogBody,
+  OrchestraDialogFooter,
+} from '@/components/shared/OrchestraDialog';
+import {
+  MessageSquare as FeedbackDialogIcon,
+} from 'lucide-react';
+
 import { useState } from 'react';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { FeedbackReason, MessageFeedback } from '@/types/chat';
 
@@ -90,19 +100,19 @@ export function FeedbackBar({ feedback, onChange, model }: Props) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Conte mais sobre a resposta</DialogTitle>
-            <DialogDescription>
-              Seu feedback ajuda a melhorar o assistente. Apenas visual nesta fase — nada é enviado a um backend real.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
+        <OrchestraDialog dialogSize="md" className="chat-feedback-dialog">
+          <OrchestraDialogHeader
+            title="Conte mais sobre a resposta"
+            description="Seu feedback ajuda a melhorar o assistente. Apenas visual nesta fase — nada é enviado a um backend real."
+            icon={<FeedbackDialogIcon />}
+          />
+          <OrchestraDialogBody>
+            <div className="chat-feedback-reasons">
               {REASONS.map(r => (
                 <button
                   key={r.value}
                   type="button"
+                  aria-pressed={reasons.includes(r.value)}
                   onClick={() => toggleReason(r.value)}
                   className={cn(
                     'rounded-full border px-3 py-1 text-xs transition-colors',
@@ -119,14 +129,15 @@ export function FeedbackBar({ feedback, onChange, model }: Props) {
               value={comment}
               onChange={e => setComment(e.target.value)}
               placeholder="Comentário opcional"
+              aria-label="Comentário opcional"
               rows={3}
             />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button onClick={submit}>Enviar feedback</Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
     </>
   );

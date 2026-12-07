@@ -1,3 +1,8 @@
+/* ORCHESTRA IA - Etapa 08.4 */
+/* ORCHESTRA IA - Etapa 07 */
+import './analytics-page.css';
+import analyticsHeroArtwork from '@/assets/brand/orchestra-ai-hero.svg';
+import { OrchestraPageBanner } from '@/components/shared/OrchestraPageBanner';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Activity,
@@ -14,7 +19,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/shared/AppShell';
 import { KpiCard } from '@/components/shared/KpiCard';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { moduleIcons } from '@/components/shared/module-icons';
 import { ListLoading, QueryState } from '@/components/shared/QueryState';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { safeSummaryPreview } from '@/lib/display-safety';
@@ -211,13 +216,36 @@ export default function AnalyticsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 animate-fade-in">
-        <PageHeader
+      <div className="animate-fade-in orchestra-front-page orchestra-analytics-page">
+        <OrchestraPageBanner
+          labelledBy="analytics-page-title"
+          variant="institutional"
           title="Observabilidade operacional"
-          description="Runtime Chat/RAG por run, com metadata allowlistada e escopo do workspace"
+          subtitle="Runtime Chat/RAG por run, com metadata allowlistada e escopo do workspace"
+          icon={moduleIcons.analytics}
+          decoration={
+            <img
+              src={analyticsHeroArtwork}
+              className="orchestra-banner-artwork"
+              alt=""
+              aria-hidden="true"
+              width={336}
+              height={292}
+            />
+          }
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="analytics-content">
+
+        <section
+          className="analytics-summary"
+          aria-label="Resumo operacional"
+        >
+          <div className="analytics-summary-heading">
+            <h2>Resumo do workspace</h2>
+            <p>Os filtros abaixo se aplicam à listagem de runs.</p>
+          </div>
+          <div className="analytics-kpis">
           <KpiCard
             label="Runs totais"
             value={summaryQuery.isLoading ? '…' : summary?.totalRuns ?? 'Não informado'}
@@ -225,7 +253,7 @@ export default function AnalyticsPage() {
           />
           <KpiCard
             label="Taxa de conclusão"
-            value={summaryQuery.isLoading ? '…' : summary?.successRate === null || summary?.successRate === undefined ? 'Não informado' : `${summary.successRate}%`}
+            value={summaryQuery.isLoading ? '…' : summary?.successRate === null || summary?.successRate === undefined ? 'Não informado' : `${summary.successRate.toLocaleString('pt-BR', { maximumFractionDigits: 20 })}%`}
             icon={<CheckCircle2 className="h-5 w-5" />}
           />
           <KpiCard
@@ -250,16 +278,25 @@ export default function AnalyticsPage() {
           />
         </div>
 
+        </section>
+
         {summaryQuery.isError && (
-          <div className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+          <div className="analytics-summary-warning flex items-center gap-2 border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
             <AlertCircle className="h-4 w-4" />
             O resumo não pôde ser carregado; a listagem de runs continua disponível.
           </div>
         )}
 
-        <section className="rounded-lg border bg-card p-4 space-y-4" aria-label="Filtros de runs">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-            <form onSubmit={applySearch} className="flex flex-1 gap-2">
+        <section
+          className="analytics-filters"
+          aria-label="Filtros de runs"
+        >
+          <div className="analytics-filter-heading">
+            <h2>Filtros de execução</h2>
+            <p>Consulte as execuções registradas no workspace.</p>
+          </div>
+          <div className="analytics-search-toolbar">
+            <form onSubmit={applySearch} className="analytics-search-form">
               <label className="flex-1 space-y-1.5">
                 <span className="text-xs font-medium text-muted-foreground">Buscar em resumo seguro</span>
                 <div className="relative">
@@ -273,7 +310,7 @@ export default function AnalyticsPage() {
                   />
                 </div>
               </label>
-              <Button type="submit" variant="outline" className="mt-6">Buscar</Button>
+              <Button type="submit">Buscar</Button>
             </form>
             {hasFilters && (
               <Button type="button" variant="ghost" onClick={clearFilters}>
@@ -282,7 +319,7 @@ export default function AnalyticsPage() {
             )}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
+          <div className="analytics-filter-grid">
             <FilterSelect label="Status" value={filterState.status} onValueChange={(value) => updateFilter('status', value)}>
               <SelectItem value="all">Todos</SelectItem>
               {(['queued', 'prechecking', 'running', 'completed', 'failed', 'blocked', 'cancelled'] as AgentRunStatus[]).map((status) => (
@@ -331,8 +368,8 @@ export default function AnalyticsPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border bg-card" aria-label="Runs recentes">
-          <div className="flex items-center justify-between border-b px-5 py-4">
+        <section className="analytics-runs" aria-label="Runs recentes">
+          <div className="analytics-runs-heading">
             <div>
               <h2 className="font-semibold">Runs recentes</h2>
               <p className="text-sm text-muted-foreground">
@@ -342,7 +379,7 @@ export default function AnalyticsPage() {
             <ShieldCheck className="h-5 w-5 text-primary" aria-label="Dados allowlistados" />
           </div>
 
-          <div className="p-4">
+          <div className="analytics-runs-body">
             <QueryState
               query={runsQuery}
               isEmpty={runs.length === 0}
@@ -424,7 +461,7 @@ export default function AnalyticsPage() {
           </div>
 
           {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t px-5 py-3 text-sm">
+            <div className="analytics-pagination">
               <span className="text-muted-foreground">Página {pagination.page} de {pagination.totalPages}</span>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={pagination.page <= 1 || runsQuery.isFetching} onClick={() => setPage((current) => current - 1)}>
@@ -438,6 +475,7 @@ export default function AnalyticsPage() {
           )}
         </section>
       </div>
+      </div>
 
       <RuntimeRunDrawer runId={selectedRunId} onOpenChange={(open) => !open && setSelectedRunId(null)} />
     </AppShell>
@@ -448,12 +486,21 @@ function RuntimeRunDrawer({ runId, onOpenChange }: { runId: string | null; onOpe
   const detailQuery = useRuntimeRunDetail(runId);
   return (
     <Sheet open={Boolean(runId)} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-hidden sm:max-w-3xl">
-        <SheetHeader>
-          <SheetTitle>Detalhe operacional do run</SheetTitle>
-          <SheetDescription>Somente campos allowlistados; nenhum conteúdo bruto é retornado.</SheetDescription>
+      <SheetContent
+        className="orchestra-runtime-drawer flex w-full gap-0 overflow-hidden p-0 sm:max-w-3xl"
+        closeLabel="Fechar detalhe operacional"
+        closeClassName="runtime-drawer-close"
+      >
+        <SheetHeader className="runtime-drawer-header flex-row space-y-0">
+          <div className="runtime-drawer-icon" aria-hidden="true">
+            <Activity />
+          </div>
+          <div className="runtime-drawer-heading">
+            <SheetTitle>Detalhe operacional do run</SheetTitle>
+            <SheetDescription>Somente campos allowlistados; nenhum conteúdo bruto é retornado.</SheetDescription>
+          </div>
         </SheetHeader>
-        <ScrollArea className="mt-5 h-[calc(100vh-8rem)] pr-4">
+        <ScrollArea className="runtime-drawer-scroll min-h-0 flex-1">
           <QueryState
             query={detailQuery}
             loading={<ListLoading rows={7} />}

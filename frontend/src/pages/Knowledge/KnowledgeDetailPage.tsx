@@ -1,3 +1,6 @@
+import { OrchestraDialog, OrchestraDialogHeader, OrchestraDialogBody, OrchestraDialogFooter, OrchestraConfirmDialog } from '@/components/shared/OrchestraDialog';
+import { FileUp as KnowledgeUploadDialogIcon, Database as KnowledgeSourceDialogIcon, Archive as KnowledgeDocumentArchiveIcon } from 'lucide-react';
+import './knowledge-detail.css';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shared/AppShell';
@@ -11,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Progress } from '@/components/ui/progress';
@@ -188,7 +191,7 @@ export default function KnowledgeDetailPage() {
   if (!kb) {
     return (
       <AppShell>
-        <EmptyState icon={<Database className="h-6 w-6" />} title="Base não encontrada" description="A base de conhecimento solicitada não existe." action={<Button onClick={() => navigate('/app/knowledge')}>Voltar</Button>} />
+        <EmptyState icon={<Database className="h-6 w-6" />} title="Base não encontrada" description="A base de conhecimento solicitada não existe." action={<Button onClick={() => navigate('/knowledge')}>Voltar</Button>} />
       </AppShell>
     );
   }
@@ -328,29 +331,29 @@ export default function KnowledgeDetailPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 animate-fade-in">
+      <div className="orchestra-knowledge-detail animate-fade-in">
         {/* Header */}
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/app/knowledge')} className="mb-3">
-            <ArrowLeft className="h-4 w-4 mr-1" />Knowledge Hub
+        <div className="knowledge-detail-header">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/knowledge')} className="knowledge-detail-back">
+            <ArrowLeft className="h-4 w-4 mr-1" />Bases de conhecimento
           </Button>
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-info/10 text-info">
+          <div className="knowledge-detail-heading">
+            <div className="knowledge-detail-identity">
+              <div className="knowledge-detail-icon">
                 <Database className="h-6 w-6" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold">{kb.name}</h1>
+                <div className="knowledge-detail-title-row">
+                  <h1 className="knowledge-detail-title">{kb.name}</h1>
                   <StatusBadge status={kb.status} />
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${classificationColors[kb.classification]}`}>
                     <ShieldCheck className="h-2.5 w-2.5 mr-0.5" />{kb.classification}
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground mt-0.5">{kb.description}</p>
+                <p className="knowledge-detail-description">{kb.description}</p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="knowledge-detail-actions">
               <Button variant="outline" size="sm" onClick={() => {
                 toast({ title: 'Ingestão local', description: `Solicite ingestão por documento em "${kb.name}".` });
               }}>
@@ -373,7 +376,7 @@ export default function KnowledgeDetailPage() {
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="knowledge-detail-kpis">
           {[
             { icon: FileText, label: 'Documentos', value: docStats.total },
             { icon: Layers, label: 'Chunks', value: (totalChunks || kb.totalChunks).toLocaleString() },
@@ -382,12 +385,12 @@ export default function KnowledgeDetailPage() {
             { icon: Clock, label: 'Atualização', value: kb.lastUpdated },
             { icon: Link2, label: 'Conector', value: kb.connectorType === 'upload' ? 'Upload' : kb.connectorType },
           ].map((kpi, i) => (
-            <div key={i} className="rounded-lg border bg-card p-3">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <div key={i} className="knowledge-detail-kpi">
+              <div className="knowledge-detail-kpi-label">
                 <kpi.icon className="h-3.5 w-3.5" />
                 <span className="text-[11px]">{kpi.label}</span>
               </div>
-              <p className="text-lg font-bold">{kpi.value}</p>
+              <p className="knowledge-detail-kpi-value">{typeof kpi.value === 'number' ? kpi.value.toLocaleString('pt-BR', { maximumFractionDigits: 20 }) : kpi.value}</p>
             </div>
           ))}
         </div>
@@ -404,7 +407,7 @@ export default function KnowledgeDetailPage() {
           </div>
         )}
 
-        <div className={`rounded-lg border p-4 text-sm ${readiness?.status === 'ready' ? 'bg-success/5 text-success' : readiness?.status === 'degraded' ? 'bg-warning/5 text-warning' : 'bg-info/5 text-info'}`}>
+        <div className={`knowledge-detail-readiness rounded-lg border p-4 text-sm ${readiness?.status === 'ready' ? 'bg-success/5 text-success' : readiness?.status === 'degraded' ? 'bg-warning/5 text-warning' : 'bg-info/5 text-info'}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               {readiness?.ready ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
@@ -440,8 +443,8 @@ export default function KnowledgeDetailPage() {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="documents" className="space-y-4">
-          <TabsList>
+        <Tabs defaultValue="documents" className="knowledge-detail-tabs space-y-4">
+          <TabsList className="knowledge-detail-tabs-list">
             <TabsTrigger value="documents">Documentos ({docStats.total})</TabsTrigger>
             <TabsTrigger value="data-sources">Data Sources ({dataSources.length})</TabsTrigger>
             <TabsTrigger value="assistants">Assistentes ({linkedAssistants.length})</TabsTrigger>
@@ -451,10 +454,10 @@ export default function KnowledgeDetailPage() {
 
           {/* Documents Tab */}
           <TabsContent value="documents" className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-1.5 flex-1 max-w-sm">
+            <div className="knowledge-detail-document-toolbar">
+              <div className="knowledge-detail-document-search">
                 <Search className="h-3.5 w-3.5 text-muted-foreground" />
-                <input type="text" value={docSearch} onChange={e => setDocSearch(e.target.value)} placeholder="Buscar documentos..." className="bg-transparent text-sm outline-none w-full" />
+                <input type="text" value={docSearch} onChange={e => setDocSearch(e.target.value)} aria-label="Buscar documentos" placeholder="Buscar documentos..." className="bg-transparent text-sm outline-none w-full" />
               </div>
               <Button size="sm" onClick={() => setUploadOpen(true)}>
                 <FileUp className="h-4 w-4 mr-1" />Registrar
@@ -464,7 +467,7 @@ export default function KnowledgeDetailPage() {
             {filteredDocs.length === 0 ? (
               <EmptyState icon={<FileText className="h-6 w-6" />} title="Nenhum documento" description="Cadastre documentos estruturais para esta base de conhecimento." action={<Button onClick={() => setUploadOpen(true)}><Upload className="h-4 w-4 mr-1" />Registrar</Button>} />
             ) : (
-              <div className="rounded-lg border">
+              <div className="knowledge-detail-documents-table">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -487,8 +490,8 @@ export default function KnowledgeDetailPage() {
                       return (
                       <TableRow key={doc.id}>
                         <TableCell>
-                          <div className="flex items-center gap-2">
-                            <span>{fileTypeIcon[doc.type] || '📄'}</span>
+                          <div className="knowledge-detail-file-identity">
+                            <span className="knowledge-detail-file-icon" aria-hidden="true">{fileTypeIcon[doc.type] || '📄'}</span>
                             <span className="font-medium text-sm">{doc.name}</span>
                           </div>
                         </TableCell>
@@ -543,7 +546,7 @@ export default function KnowledgeDetailPage() {
             )}
 
             {previewDoc && (
-              <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+              <div className="knowledge-detail-preview lg:grid-cols-[0.85fr_1.15fr]">
                 <div className="rounded-lg border bg-card p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div>
@@ -655,11 +658,11 @@ export default function KnowledgeDetailPage() {
           {/* Assistants Tab */}
           <TabsContent value="assistants" className="space-y-4">
             {linkedAssistants.length === 0 ? (
-              <EmptyState icon={<Users className="h-6 w-6" />} title="Sem assistentes vinculados" description="Nenhum assistente está usando esta base de conhecimento." action={<Button variant="outline" onClick={() => navigate('/app/assistants')}>Ver Assistentes</Button>} />
+              <EmptyState icon={<Users className="h-6 w-6" />} title="Sem assistentes vinculados" description="Nenhum assistente está usando esta base de conhecimento." action={<Button variant="outline" onClick={() => navigate('/assistants')}>Ver Assistentes</Button>} />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {linkedAssistants.map(a => (
-                  <div key={a.id} className="rounded-lg border bg-card p-4 hover:shadow-sm transition-shadow cursor-pointer" onClick={() => navigate(`/app/assistants/${a.id}`)}>
+                  <div key={a.id} className="rounded-lg border bg-card p-4 hover:shadow-sm transition-shadow cursor-pointer" onClick={() => navigate(`/assistants/${a.id}`)}>
                     <div className="flex items-center justify-between">
                       <div>
                         <h4 className="font-semibold">{a.name}</h4>
@@ -826,11 +829,17 @@ export default function KnowledgeDetailPage() {
         setUploadOpen(open);
         if (!open) resetUploadForm();
       }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Registrar Documento</DialogTitle>
-            <DialogDescription>Envie TXT, MD ou CSV para "{kb.name}", ou cadastre texto manual para ingestao local.</DialogDescription>
-          </DialogHeader>
+        <OrchestraDialog
+          dialogSize="lg"
+          className="knowledge-document-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Registrar Documento"
+            description={<>Envie TXT, MD ou CSV para "{kb.name}", ou cadastre texto manual para ingestao local.</>}
+            icon={<KnowledgeUploadDialogIcon />}
+          />
+          <OrchestraDialogBody>
+
           <div className="space-y-4">
             <input
               ref={uploadInputRef}
@@ -844,11 +853,11 @@ export default function KnowledgeDetailPage() {
                 if (file) setDocumentText('');
               }}
             />
-            <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary/50 transition-colors cursor-pointer" onClick={() => uploadInputRef.current?.click()}>
+            <button type="button" className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary/50 transition-colors cursor-pointer" onClick={() => uploadInputRef.current?.click()}>
               <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-              <p className="text-sm font-medium">Selecionar arquivo operacional</p>
-              <p className="text-xs text-muted-foreground mt-1">TXT, MD ou CSV em UTF-8</p>
-            </div>
+              <span className="text-sm font-medium">Selecionar arquivo operacional</span>
+              <span className="text-xs text-muted-foreground mt-1">TXT, MD ou CSV em UTF-8</span>
+            </button>
             {selectedUploadFile && (
               <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                 <FileText className="h-4 w-4 text-info" />
@@ -866,20 +875,28 @@ export default function KnowledgeDetailPage() {
               <p className="text-[10px] text-muted-foreground">{documentText.length}/100000 caracteres. Conteúdo bruto não entra em audit logs.</p>
             </div>
           </div>
-          <DialogFooter>
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
+
             <Button variant="outline" onClick={() => setUploadOpen(false)}>Cancelar</Button>
             <Button onClick={() => { void handleUpload(); }} disabled={!canSubmitUpload || uploadPending}><Upload className="h-4 w-4 mr-1" />Registrar</Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
 
       {/* Data Source Dialog */}
       <Dialog open={dataSourceOpen} onOpenChange={setDataSourceOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Novo Data Source</DialogTitle>
-            <DialogDescription>Cadastre uma referência governada. Nenhum conector real será executado nesta fase.</DialogDescription>
-          </DialogHeader>
+        <OrchestraDialog
+          dialogSize="md"
+          className="knowledge-source-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Novo Data Source"
+            description={<>Cadastre uma referência governada. Nenhum conector real será executado nesta fase.</>}
+            icon={<KnowledgeSourceDialogIcon />}
+          />
+          <OrchestraDialogBody>
+
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Nome</Label>
@@ -906,27 +923,29 @@ export default function KnowledgeDetailPage() {
               </div>
             </div>
           </div>
-          <DialogFooter>
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
+
             <Button variant="outline" onClick={() => setDataSourceOpen(false)}>Cancelar</Button>
             <Button onClick={() => { void handleCreateDataSource(); }} disabled={!dataSourceForm.name || createDataSourceMutation.isPending}>Cadastrar</Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
 
       {/* Delete Document Dialog */}
       <Dialog open={deleteDocOpen} onOpenChange={setDeleteDocOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Arquivar Documento</DialogTitle>
-            <DialogDescription>
+        <OrchestraConfirmDialog
+          title="Arquivar Documento"
+          description={<>
               Tem certeza que deseja arquivar "{selectedDoc?.name}"? O histórico de preparação e ingestão será preservado.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
+            </>}
+          icon={<KnowledgeDocumentArchiveIcon />}
+          tone="danger"
+        >
+
             <Button variant="outline" onClick={() => setDeleteDocOpen(false)}>Cancelar</Button>
             <Button variant="destructive" onClick={() => { void handleDeleteDoc(); }} disabled={archiveDocumentMutation.isPending}>Arquivar</Button>
-          </DialogFooter>
-        </DialogContent>
+        </OrchestraConfirmDialog>
       </Dialog>
     </AppShell>
   );

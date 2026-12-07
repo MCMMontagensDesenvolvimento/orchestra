@@ -1,0 +1,120 @@
+.orchestra-login {
+  --login-control-height: 3.125rem;
+  --login-control-border: #8d929d;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  background-color: hsl(var(--card));
+}
+
+.orchestra-login__brand {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  padding: 2.125rem 1.5rem;
+  overflow: hidden;
+  background-color: #d13500;
+  color: white;
+}
+
+.orchestra-login__waves {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 33%;
+  pointer-events: none;
+}
+
+.orchestra-login__institution {
+  width: 100%;
+  max-width: 35rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.orchestra-login__logo {
+  max-width: min(12rem, 100%);
+}
+
+.orchestra-login__rule,
+.orchestra-login__welcome,
+.orchestra-login__description {
+  display: none;
+}
+
+.orchestra-login__access {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(2.25rem, 6vh, 4.5rem) clamp(1.25rem, 5vw, 4rem);
+}
+
+.orchestra-login .orchestra-login__microsoft {
+  border-color: var(--login-control-border);
+}
+
+.orchestra-login__microsoft:not(:focus-visible) {
+  box-shadow: var(--shadow-surface);
+}
+
+@media (min-width: 64rem) {
+  .orchestra-login {
+    grid-template-columns: 52fr 48fr;
+    grid-template-rows: auto;
+  }
+
+  .orchestra-login__brand {
+    padding-block: clamp(2rem, 6vh, 5rem) clamp(4rem, 11vh, 8rem);
+    padding-inline: clamp(2.5rem, 9.5vw, 12rem) clamp(2rem, 6.5vw, 8rem);
+  }
+
+  .orchestra-login__waves {
+    object-position: center;
+  }
+
+  .orchestra-login__institution {
+    margin-inline: 0;
+    text-align: left;
+  }
+
+  .orchestra-login__logo {
+    max-width: 100%;
+  }
+
+  .orchestra-login__rule {
+    display: block;
+    width: 4.375rem;
+    height: 0.375rem;
+    margin-top: clamp(1.375rem, 2.5vw, 2.25rem);
+    border-radius: 9999px;
+    background-color: rgb(255 255 255 / 0.72);
+  }
+
+  .orchestra-login__welcome {
+    display: block;
+    margin-top: 1.125rem;
+    font-size: clamp(2.5rem, 3.8vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+
+  .orchestra-login__description {
+    display: block;
+    margin-top: 1.375rem;
+    font-size: clamp(1.0625rem, 1.47vw, 1.25rem);
+    line-height: 1.44;
+  }
+}
+
+@media (forced-colors: active) {
+  .orchestra-login__brand {
+    forced-color-adjust: none;
+  }
+}

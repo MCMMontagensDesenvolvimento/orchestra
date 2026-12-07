@@ -16,7 +16,7 @@ export default function ServerError() {
         </p>
         <div className="mt-5 flex gap-2">
           <Button variant="outline" onClick={() => window.location.reload()}>Tentar novamente</Button>
-          <Button asChild><Link to="/app/dashboard">Voltar ao Dashboard</Link></Button>
+          <Button asChild><Link to="/dashboard">Voltar ao Dashboard</Link></Button>
         </div>
       </div>
     </div>

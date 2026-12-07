@@ -1,3 +1,18 @@
+/* ORCHESTRA IA - Etapa 08.3.4-5 */
+import './admin-dialogs.css';
+import {
+  OrchestraDialog,
+  OrchestraDialogHeader,
+  OrchestraDialogBody,
+  OrchestraDialogFooter,
+  OrchestraConfirmDialog,
+} from '@/components/shared/OrchestraDialog';
+import {
+  UserPlus as UserCreateDialogIcon,
+  Pencil as UserEditDialogIcon,
+  UserX as UserDeleteDialogIcon,
+} from 'lucide-react';
+
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
@@ -5,7 +20,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { useCurrentSession } from '@/hooks/queries/useAuth';
 import { useRoles } from '@/hooks/queries/useAdmin';
 import { userManagementService, type ManagedUser, type ManagedUserInput } from '@/services/user-management.service';
@@ -24,6 +39,7 @@ export function UsersManagementSection() {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [open, setOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const rolesQuery = useRoles();
   const roleOptions = rolesQuery.data ?? [];
@@ -41,7 +57,7 @@ export function UsersManagementSection() {
     onSuccess: async () => {
       setOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'managed-users'] });
-      toast.success(editing ? 'Usuario atualizado.' : 'Usuario criado.');
+      toast.success(editing ? 'Usuário atualizado.' : 'Usuário criado.');
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -49,7 +65,7 @@ export function UsersManagementSection() {
     mutationFn: (id: string) => userManagementService.remove(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'managed-users'] });
-      toast.success('Usuario excluido.');
+      toast.success('Usuário excluído.');
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -83,13 +99,44 @@ export function UsersManagementSection() {
     }
     mutation.mutate({ id: editing?.id, values });
   }
-  async function removeUser(user: ManagedUser) {
+  function removeUser(user: ManagedUser) {
     if (user.id === session.data?.user.id) {
-      toast.error('Nao e permitido excluir sua propria conta.');
+      toast.error('Não é permitido excluir sua própria conta.');
       return;
     }
-    if (!window.confirm(`Excluir o usuario ${user.name}? O acesso sera desativado e o registro preservado para auditoria.`)) return;
-    await deleteMutation.mutateAsync(user.id).catch(() => undefined);
+
+    if (
+      !canRead ||
+      !canManage ||
+      !session.data?.user.id ||
+      saving
+    ) return;
+
+    setDeleteTarget(user);
+  }
+
+  async function confirmRemoveUser() {
+    if (
+      !deleteTarget ||
+      !canRead ||
+      !canManage ||
+      !session.data?.user.id ||
+      saving
+    ) return;
+
+    if (deleteTarget.id === session.data.user.id) {
+      toast.error('Não é permitido excluir sua própria conta.');
+      setDeleteTarget(null);
+      return;
+    }
+
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {
+      // A mutation original apresenta o erro.
+      // Manter a confirmacao aberta permite tentar novamente.
+    }
   }
 
   const users = usersQuery.data?.data ?? [];
@@ -97,38 +144,51 @@ export function UsersManagementSection() {
   const saving = mutation.isPending || deleteMutation.isPending;
 
   if (session.isLoading) return <p className="p-4 text-sm text-muted-foreground">Carregando permissoes...</p>;
-  if (!canRead) return <p className="rounded-lg border p-6 text-sm text-muted-foreground">Voce nao tem permissao para visualizar usuarios.</p>;
+  if (!canRead) return <p className="rounded-lg border p-6 text-sm text-muted-foreground">Você não tem permissão para visualizar usuários.</p>;
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-          <form className="flex min-w-0 flex-1 items-center gap-2" onSubmit={(event) => {
+    <div className="admin-users-section space-y-4">
+      <div className="admin-panel">
+<div className="admin-panel-heading">
+  <div className="admin-heading-identity">
+    <div className="admin-heading-icon">
+      <Users aria-hidden="true" />
+    </div>
+    <div>
+      <h2>Usuários</h2>
+      <p>Gerencie os usuários e seus acessos à plataforma.</p>
+    </div>
+  </div>
+</div>
+        <div className="admin-users-toolbar">
+          <form className="admin-users-search" onSubmit={(event) => {
             event.preventDefault(); setPage(1); setSearch(searchInput.trim());
           }}>
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <label className="admin-users-search-field">
+  <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Input className="max-w-sm" value={searchInput} onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Buscar por nome ou email" aria-label="Buscar usuarios" />
+              placeholder="Buscar por nome ou email" aria-label="Buscar usuários" />
+</label>
             <Button type="submit" variant="outline">Buscar</Button>
           </form>
-          {canManage && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Novo usuario</Button>}
+          {canManage && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Novo usuário</Button>}
         </div>
         {usersQuery.isLoading ? (
-          <p className="p-6 text-sm text-muted-foreground">Carregando usuarios...</p>
+          <p className="p-6 text-sm text-muted-foreground">Carregando usuários...</p>
         ) : usersQuery.isError ? (
-          <p className="p-6 text-sm text-destructive">Nao foi possivel carregar os usuarios.</p>
+          <p className="p-6 text-sm text-destructive">Não foi possível carregar os usuários.</p>
         ) : users.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground"><Users className="mx-auto mb-3 h-7 w-7" />Nenhum usuario encontrado.</div>
+          <div className="p-8 text-center text-sm text-muted-foreground"><Users className="mx-auto mb-3 h-7 w-7" />Nenhum usuário encontrado.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="admin-users-table">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Usuario</th>
+                  <th className="px-4 py-3">Usuário</th>
                   <th className="px-4 py-3">Email</th>
                   <th className="px-4 py-3">Perfil</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Ultimo login</th>
+                  <th className="px-4 py-3">Último login</th>
                   {canManage && <th className="px-4 py-3 text-right">Acoes</th>}
                 </tr>
               </thead>
@@ -140,8 +200,8 @@ export function UsersManagementSection() {
                     <td className="px-4 py-3">{user.roles.map((role) => role.name).join(', ') || 'Sem perfil'}</td>
                     <td className="px-4 py-3">
                       <span className={user.status === 'active'
-                        ? 'rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-400'
-                        : 'rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground'}>
+                        ? 'admin-user-status rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-400'
+                        : 'admin-user-status rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground'}>
                         {user.status === 'active' ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
@@ -163,8 +223,8 @@ export function UsersManagementSection() {
             </table>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-          <span className="text-muted-foreground">{pagination ? `${pagination.total} usuario(s) · Pagina ${page} de ${Math.max(1, pagination.totalPages)}` : '—'}</span>
+        <div className="admin-pagination">
+          <span className="text-muted-foreground">{pagination ? `${pagination.total} usuário(s) · Página ${page} de ${Math.max(1, pagination.totalPages)}` : '—'}</span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={page <= 1 || usersQuery.isFetching}
               onClick={() => setPage((current) => current - 1)}>Anterior</Button>
@@ -175,15 +235,16 @@ export function UsersManagementSection() {
       </div>
 
       <Dialog open={open} onOpenChange={(value) => { if (!mutation.isPending) setOpen(value); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing ? 'Editar usuario' : 'Novo usuario'}</DialogTitle>
-            <DialogDescription>
-              {editing ? 'Atualize o nome, status e perfil. O email de identidades Microsoft nao e alterado.' :
-                'Crie um usuario no workspace principal com o perfil selecionado.'}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submit} className="space-y-4">
+        <OrchestraDialog dialogSize="md" className="admin-user-dialog">
+          <OrchestraDialogHeader
+            title={editing ? 'Editar usuário' : 'Novo usuário'}
+            description={editing
+              ? 'Atualize o nome, status e perfil. O email de identidades Microsoft não é alterado.'
+              : 'Crie um usuário no workspace principal com o perfil selecionado.'}
+            icon={editing ? <UserEditDialogIcon /> : <UserCreateDialogIcon />}
+          />
+          <form onSubmit={submit} className="admin-user-dialog-form">
+            <OrchestraDialogBody>
             <div className="space-y-2">
               <Label htmlFor="managed-user-name">Nome</Label>
               <Input id="managed-user-name" required minLength={2} maxLength={120} value={form.name}
@@ -204,7 +265,7 @@ export function UsersManagementSection() {
               </select>
               <p className="text-xs text-muted-foreground">
                 {canManageRoles ? 'Alterar o perfil substitui as roles atuais deste tenant.' :
-                  'Sua conta nao possui permissao para alterar perfis.'}
+                  'Sua conta não possui permissão para alterar perfis.'}
               </p>
             </div>
             <div className="space-y-2">
@@ -218,12 +279,64 @@ export function UsersManagementSection() {
               </select>
             </div>
             <p className="text-xs text-muted-foreground">Alteracoes de perfil exigem novo login do colaborador para atualizar a sessao.</p>
-            <DialogFooter>
+            </OrchestraDialogBody>
+            <OrchestraDialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={mutation.isPending}>Cancelar</Button>
-              <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Salvando...' : 'Salvar usuario'}</Button>
-            </DialogFooter>
+              <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Salvando...' : 'Salvar usuário'}</Button>
+            </OrchestraDialogFooter>
           </form>
-        </DialogContent>
+        </OrchestraDialog>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deleteTarget) && canRead && canManage}
+        onOpenChange={value => {
+          if (!value && !deleteMutation.isPending) {
+            setDeleteTarget(null);
+          }
+        }}
+      >
+        <OrchestraConfirmDialog
+          title="Excluir usuário"
+          description={
+            <>
+              Tem certeza de que deseja excluir o usuário{' '}
+              <strong>{deleteTarget?.name}</strong>?
+              O acesso será desativado e o registro preservado
+              para auditoria.
+            </>
+          }
+          icon={<UserDeleteDialogIcon />}
+          tone="danger"
+          className="admin-user-delete-dialog"
+        >
+          <Button
+            type="button"
+            variant="outline"
+            disabled={deleteMutation.isPending}
+            onClick={() => setDeleteTarget(null)}
+          >
+            Cancelar
+          </Button>
+
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={
+              !deleteTarget ||
+              saving ||
+              !canRead ||
+              !canManage ||
+              !session.data?.user.id ||
+              deleteTarget.id === session.data.user.id
+            }
+            onClick={() => { void confirmRemoveUser(); }}
+          >
+            {deleteMutation.isPending
+              ? 'Excluindo...'
+              : 'Excluir usuário'}
+          </Button>
+        </OrchestraConfirmDialog>
       </Dialog>
     </div>
   );

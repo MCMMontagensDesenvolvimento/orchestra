@@ -27,13 +27,13 @@ export function LlmCatalogSection() {
   };
 
   return (
-    <section className="rounded-lg border bg-card overflow-hidden">
-      <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-start sm:justify-between">
+    <section className="admin-panel">
+      <div className="admin-panel-heading">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Bot className="h-4 w-4 text-primary" />
+          <h2 className="flex items-center gap-2">
+            <Bot className="h-5 w-5 text-primary" aria-hidden="true" />
             Catalogo LLM
-          </div>
+          </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Visao sanitizada do backend para governanca de providers, sem secrets, prompts brutos ou outputs brutos.
           </p>
@@ -52,7 +52,7 @@ export function LlmCatalogSection() {
       <QueryState
         query={configQuery}
         loading={<div className="p-4"><ListLoading rows={3} /></div>}
-        errorTitle="Nao foi possivel carregar a configuracao LLM"
+        errorTitle="Não foi possível carregar a configuração LLM"
         errorDescription="Tente novamente em instantes. A configuracao e lida apenas do backend."
       >
         <QueryState
@@ -62,7 +62,7 @@ export function LlmCatalogSection() {
           emptyIcon={<Bot className="h-6 w-6" />}
           emptyTitle="Nenhum provider LLM cadastrado"
           emptyDescription="O catalogo sanitizado de providers aparecera aqui quando o backend retornar dados."
-          errorTitle="Nao foi possivel carregar providers LLM"
+          errorTitle="Não foi possível carregar providers LLM"
           errorDescription="Tente novamente em instantes. Nenhum provider externo e chamado pelo frontend."
         >
           <LlmCatalogContent config={config} providers={providers} />
@@ -77,8 +77,8 @@ function LlmCatalogContent({ config, providers }: { config?: LlmConfig; provider
   const defaultProvider = config?.defaultProvider ?? currentProvider?.provider ?? 'local_deterministic';
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+    <div className="admin-llm-content">
+      <div className="admin-llm-summary">
         <SummaryTile
           icon={<ShieldCheck className="h-4 w-4" />}
           label="Provider atual"
@@ -99,16 +99,16 @@ function LlmCatalogContent({ config, providers }: { config?: LlmConfig; provider
         />
         <SummaryTile
           label="Dados sensiveis"
-          value="Nao exibidos"
+          value="Não exibidos"
           detail={`Prompt bruto: ${blockedText(config?.storeRawPrompts)} - Output bruto: ${blockedText(config?.storeRawOutputs)}`}
         />
       </div>
 
-      <div className="rounded-md border">
-        <div className="border-b px-3 py-2">
+      <div className="admin-provider-panel">
+        <div className="admin-provider-heading">
           <p className="text-xs font-medium text-muted-foreground">Providers retornados por /llm/providers</p>
         </div>
-        <div className="overflow-x-auto">
+        <div className="admin-provider-table">
           <table className="w-full min-w-[860px] text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
@@ -158,7 +158,7 @@ function ProviderRow({ provider }: { provider: LlmProviderSummary }) {
       <td className="px-3 py-3 align-top">{booleanBadge(provider.capabilities.configured)}</td>
       <td className="px-3 py-3 align-top">{executionBadge(provider.capabilities.executionEnabled)}</td>
       <td className="px-3 py-3 align-top">
-        <span className="font-mono text-xs">{model ?? 'nao configurado'}</span>
+        <span className="font-mono text-xs">{model ?? 'não configurado'}</span>
         {provider.capabilities.models.length > 1 && (
           <p className="mt-1 text-xs text-muted-foreground">+{provider.capabilities.models.length - 1} modelos</p>
         )}
@@ -185,8 +185,8 @@ function SummaryTile({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-md border p-3">
-      <div className="flex items-center gap-2 text-[11px] font-medium uppercase text-muted-foreground">
+    <div className="admin-llm-tile">
+      <div className="admin-llm-tile-label">
         {icon}
         {label}
       </div>
@@ -199,7 +199,7 @@ function SummaryTile({
 function booleanBadge(value: boolean) {
   return (
     <Badge variant={value ? 'secondary' : 'outline'} className="text-[10px]">
-      {value ? 'Sim' : 'Nao'}
+      {value ? 'Sim' : 'Não'}
     </Badge>
   );
 }

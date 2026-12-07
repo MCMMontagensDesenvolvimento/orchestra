@@ -1,3 +1,10 @@
+/* ORCHESTRA IA - Etapa 08.3.3 */
+import './mcp-dialogs.css';
+import { OrchestraDialog, OrchestraDialogHeader, OrchestraDialogBody, OrchestraDialogFooter } from '@/components/shared/OrchestraDialog';
+import { ShieldCheck as OrchestraMcpIcon17, Shield as OrchestraMcpIcon18, Wrench as OrchestraMcpIcon19 } from 'lucide-react';
+
+/* ORCHESTRA IA - Etapa 06.2 */
+import './mcp-detail.css';
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shared/AppShell';
@@ -12,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   useCreateMcpToolMutation,
@@ -281,7 +288,7 @@ export default function McpDetailPage() {
     return <AppShell><EmptyState icon={<Server className="h-6 w-6" />} title="Não foi possível carregar o servidor" description="Tente novamente em instantes." action={<Button onClick={() => serverQuery.refetch()}>Tentar novamente</Button>} /></AppShell>;
   }
   if (!server) {
-    return <AppShell><EmptyState icon={<Server className="h-6 w-6" />} title="Servidor não encontrado" description="O servidor MCP solicitado não existe." action={<Button onClick={() => navigate('/app/mcp')}>Voltar</Button>} /></AppShell>;
+    return <AppShell><EmptyState icon={<Server className="h-6 w-6" />} title="Servidor não encontrado" description="O servidor MCP solicitado não existe." action={<Button onClick={() => navigate('/mcp')}>Voltar</Button>} /></AppShell>;
   }
 
   const isRemoteServer = server.serverType === 'remote' || server.serverType === 'external';
@@ -592,16 +599,16 @@ export default function McpDetailPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 animate-fade-in">
+      <div className="orchestra-mcp-detail animate-fade-in">
         {/* Header */}
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/app/mcp')} className="mb-3"><ArrowLeft className="h-4 w-4 mr-1" />MCP Hub</Button>
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-warning/10 text-warning"><Server className="h-6 w-6" /></div>
+        <div className="mcp-detail-header">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/mcp')} className="mcp-detail-back"><ArrowLeft className="h-4 w-4 mr-1" />MCP Hub</Button>
+          <div className="mcp-detail-heading">
+            <div className="mcp-detail-identity">
+              <div className="mcp-detail-icon"><Server className="h-6 w-6" /></div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold">{server.name}</h1>
+                <div className="mcp-detail-title-row">
+                  <h1 className="mcp-detail-title">{server.name}</h1>
                   <StatusBadge status={server.status} />
                   <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${riskColors[server.riskLevel]}`}>
                     <Shield className="h-2.5 w-2.5 mr-0.5" />Risco {riskLevelLabel(server.riskLevel)}
@@ -609,7 +616,7 @@ export default function McpDetailPage() {
                   <Badge variant="outline" className="text-[10px]">v{server.version}</Badge>
                   {isLocalDemo && <><Badge variant="secondary" className="text-[10px]">Local</Badge><Badge variant="secondary" className="text-[10px]">Demo</Badge><Badge variant="outline" className="text-[10px]">Sandbox</Badge></>}
                 </div>
-                <p className="text-sm text-muted-foreground mt-0.5">{server.description}</p>
+                <p className="mcp-detail-description">{server.description}</p>
               </div>
             </div>
             <Badge variant="outline">{isLocalDemo ? 'Pronto · somente pré-checagem' : 'Externo opt-in · somente leitura'}</Badge>
@@ -1130,7 +1137,7 @@ export default function McpDetailPage() {
         )}
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        <div className="mcp-detail-kpis">
           {[
             { icon: Wrench, label: 'Ferramentas', value: tools.length },
             { icon: FileCode, label: 'Recursos', value: resources.length },
@@ -1139,30 +1146,30 @@ export default function McpDetailPage() {
             { icon: Zap, label: 'Execuções', value: logs.length },
             { icon: Clock, label: 'Última descoberta', value: server.lastSync ? new Date(server.lastSync).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—' },
           ].map((kpi, i) => (
-            <div key={i} className="rounded-lg border bg-card p-3">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1"><kpi.icon className="h-3.5 w-3.5" /><span className="text-[11px]">{kpi.label}</span></div>
-              <p className="text-lg font-bold">{kpi.value}</p>
+            <div key={i} className="mcp-detail-kpi">
+              <div className="mcp-detail-kpi-label"><kpi.icon className="h-3.5 w-3.5" /><span className="text-[11px]">{kpi.label}</span></div>
+              <p className="mcp-detail-kpi-value">{typeof kpi.value === 'number' ? kpi.value.toLocaleString('pt-BR', { maximumFractionDigits: 20 }) : kpi.value}</p>
             </div>
           ))}
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="tools" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="tools">Ferramentas ({tools.length})</TabsTrigger>
-            <TabsTrigger value="resources">Recursos ({resources.length})</TabsTrigger>
-            <TabsTrigger value="prompts">Prompts ({prompts.length})</TabsTrigger>
-            <TabsTrigger value="bindings">Vínculos ({bindings.length})</TabsTrigger>
-            <TabsTrigger value="logs">Registros ({logs.length})</TabsTrigger>
-            <TabsTrigger value="config">Configuração</TabsTrigger>
+        <Tabs defaultValue="tools" className="mcp-detail-tabs space-y-4">
+          <TabsList className="mcp-detail-tabs-list" aria-label="Painéis da integração MCP">
+            <TabsTrigger value="tools"><Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />Ferramentas ({tools.length})</TabsTrigger>
+            <TabsTrigger value="resources"><FileCode className="h-4 w-4 shrink-0" aria-hidden="true" />Recursos ({resources.length})</TabsTrigger>
+            <TabsTrigger value="prompts"><MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />Prompts ({prompts.length})</TabsTrigger>
+            <TabsTrigger value="bindings"><Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />Vínculos ({bindings.length})</TabsTrigger>
+            <TabsTrigger value="logs"><Zap className="h-4 w-4 shrink-0" aria-hidden="true" />Registros ({logs.length})</TabsTrigger>
+            <TabsTrigger value="config"><Settings className="h-4 w-4 shrink-0" aria-hidden="true" />Configuração</TabsTrigger>
           </TabsList>
 
           {/* Tools Tab */}
           <TabsContent value="tools" className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 rounded-md border bg-muted/50 px-3 py-1.5 flex-1 max-w-sm">
+            <div className="mcp-detail-tools-toolbar">
+              <div className="mcp-detail-search orchestra-search-field">
                 <Search className="h-3.5 w-3.5 text-muted-foreground" />
-                <input type="text" value={toolSearch} onChange={e => setToolSearch(e.target.value)} placeholder="Buscar ferramentas..." className="bg-transparent text-sm outline-none w-full" />
+                <input type="text" value={toolSearch} onChange={e => setToolSearch(e.target.value)} aria-label="Buscar ferramentas" placeholder="Buscar ferramentas..." className="bg-transparent text-sm outline-none w-full" />
               </div>
               {!isRemoteServer && !isLocalDemo && (
                 <Button size="sm" onClick={() => setToolDialogOpen(true)}>
@@ -1173,7 +1180,7 @@ export default function McpDetailPage() {
             {filteredTools.length === 0 ? (
               <EmptyState icon={<Wrench className="h-6 w-6" />} title="Nenhuma ferramenta" description={isRemoteServer ? 'Use o discovery seguro para consultar o catálogo somente leitura homologado.' : isLocalDemo ? 'Restaure o catálogo pelo seed demo local da Fase 18D.' : 'Este servidor não possui ferramentas registradas.'} action={isRemoteServer || isLocalDemo ? undefined : <Button variant="outline" onClick={() => setToolDialogOpen(true)}><Plus className="h-4 w-4 mr-1" />Nova ferramenta</Button>} />
             ) : (
-              <div className="rounded-lg border">
+              <div className="mcp-detail-table">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1205,14 +1212,14 @@ export default function McpDetailPage() {
                             <span className="text-xs text-muted-foreground">{isRemoteServer || isLocalDemo ? 'Obrigatória' : approvalStates[tool.id] ? 'Sim' : 'Não'}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-center font-medium">{tool.executionCount.toLocaleString()}</TableCell>
+                        <TableCell className="text-center font-medium">{tool.executionCount.toLocaleString('pt-BR')}</TableCell>
                         <TableCell><code className="text-[10px] bg-muted px-1.5 py-0.5 rounded">{tool.inputSchema || '—'}</code></TableCell>
                         <TableCell className="text-xs text-muted-foreground">{tool.lastExecuted ? new Date(tool.lastExecuted).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}</TableCell>
                         <TableCell className="text-right">
                           {isLocalDemo ? (
                             <Badge variant="outline" className="text-[10px]"><Lock className="mr-1 h-3 w-3" />Somente pré-checagem</Badge>
                           ) : boundAssistant ? (
-                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/app/assistants/${boundAssistant.assistantId}`)}>
+                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/assistants/${boundAssistant.assistantId}`)}>
                               <Zap className="h-3.5 w-3.5 mr-1" />Abrir
                             </Button>
                           ) : (
@@ -1234,7 +1241,7 @@ export default function McpDetailPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {resources.map(res => (
-                  <div key={res.id} className="rounded-lg border bg-card p-4">
+                  <div key={res.id} className="mcp-detail-panel-card">
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="font-mono text-sm font-semibold">{res.name}</p>
@@ -1259,7 +1266,7 @@ export default function McpDetailPage() {
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {prompts.map(prompt => (
-                  <div key={prompt.id} className="rounded-lg border bg-card p-4">
+                  <div key={prompt.id} className="mcp-detail-panel-card">
                     <p className="font-mono text-sm font-semibold">{prompt.name}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{prompt.description}</p>
                     <div className="mt-3 flex flex-wrap gap-1">
@@ -1276,9 +1283,9 @@ export default function McpDetailPage() {
           {/* Bindings Tab */}
           <TabsContent value="bindings" className="space-y-4">
             {bindings.length === 0 ? (
-              <EmptyState icon={<Link2 className="h-6 w-6" />} title="Nenhum binding" description="Nenhum assistente está vinculado a este servidor." action={<Button variant="outline" onClick={() => navigate('/app/assistants')}>Ver Assistentes</Button>} />
+              <EmptyState icon={<Link2 className="h-6 w-6" />} title="Nenhum binding" description="Nenhum assistente está vinculado a este servidor." action={<Button variant="outline" onClick={() => navigate('/assistants')}>Ver Assistentes</Button>} />
             ) : (
-              <div className="rounded-lg border">
+              <div className="mcp-detail-table">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1291,7 +1298,7 @@ export default function McpDetailPage() {
                   </TableHeader>
                   <TableBody>
                     {bindings.map(binding => (
-                      <TableRow key={binding.id} className="cursor-pointer" onClick={() => navigate(`/app/assistants/${binding.assistantId}`)}>
+                      <TableRow key={binding.id} className="cursor-pointer" onClick={() => navigate(`/assistants/${binding.assistantId}`)}>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <Users className="h-4 w-4 text-primary" />
@@ -1334,7 +1341,7 @@ export default function McpDetailPage() {
             {logs.length === 0 ? (
               <EmptyState icon={<Zap className="h-6 w-6" />} title="Nenhuma execução" description={isLocalDemo ? 'Correto para a Fase 18D: o catálogo permite somente precheck local e não executa tools.' : 'Nenhuma execução de ferramenta registrada.'} />
             ) : (
-              <div className="rounded-lg border">
+              <div className="mcp-detail-table">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1371,7 +1378,7 @@ export default function McpDetailPage() {
           {/* Config Tab */}
           <TabsContent value="config" className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-lg border bg-card p-5 space-y-4">
+              <div className="mcp-detail-panel-card space-y-4">
                 <h3 className="font-semibold flex items-center gap-2"><Settings className="h-4 w-4" />Conexão</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm"><span className="text-muted-foreground">Endpoint externo</span><code className="text-xs bg-muted px-2 py-0.5 rounded">{server.url || 'ausente'}</code></div>
@@ -1381,7 +1388,7 @@ export default function McpDetailPage() {
                   <div className="flex justify-between text-sm"><span className="text-muted-foreground">Última descoberta</span><span className="font-medium">{server.lastSync ? new Date(server.lastSync).toLocaleString('pt-BR') : '—'}</span></div>
                 </div>
               </div>
-              <div className="rounded-lg border bg-card p-5 space-y-4">
+              <div className="mcp-detail-panel-card space-y-4">
                 <h3 className="font-semibold flex items-center gap-2"><Shield className="h-4 w-4" />Governança</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm"><span className="text-muted-foreground">Nível de Risco</span><span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${riskColors[server.riskLevel]}`}>{riskLevelLabel(server.riskLevel)}</span></div>
@@ -1392,7 +1399,7 @@ export default function McpDetailPage() {
               </div>
             </div>
             {isLocalDemo && (
-              <div className="rounded-lg border bg-card p-5">
+              <div className="mcp-detail-panel-card">
                 <h3 className="font-semibold flex items-center gap-2"><Lock className="h-4 w-4" />Políticas fail-closed da Fase 18D</h3>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   {[
@@ -1426,14 +1433,20 @@ export default function McpDetailPage() {
           }
         }}
       >
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Aprovar inclusão no catálogo</DialogTitle>
-            <DialogDescription>
+        <OrchestraDialog
+          dialogSize="lg"
+          className="mcp-module-dialog mcp-approval-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Aprovar inclusão no catálogo"
+            description={<>
               Esta aprovação altera somente o catálogo MCP governado.
               Runtime, execução remota e materialização de McpTool permanecem bloqueados.
-            </DialogDescription>
-          </DialogHeader>
+            </>}
+            icon={<OrchestraMcpIcon17 />}
+          />
+          <OrchestraDialogBody>
+
 
           {remoteImportPlan && (
             <div className="space-y-4">
@@ -1511,8 +1524,9 @@ export default function McpDetailPage() {
               </label>
             </div>
           )}
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
 
-          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setManualApplyDialogOpen(false)}
@@ -1534,8 +1548,8 @@ export default function McpDetailPage() {
               )}
               Aprovar inclusão no catálogo
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
 
       <Dialog
@@ -1551,17 +1565,21 @@ export default function McpDetailPage() {
           }
         }}
       >
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>
-              Materializar ferramenta
-            </DialogTitle>
-            <DialogDescription>
+        <OrchestraDialog
+          dialogSize="lg"
+          className="mcp-module-dialog mcp-materialization-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Materializar ferramenta"
+            description={<>
               Esta ação transforma a entrada aprovada do catálogo governado
               em uma McpTool real do Orchestra. A ferramenta será criada
               desabilitada e não autoriza runtime ou execução remota.
-            </DialogDescription>
-          </DialogHeader>
+            </>}
+            icon={<OrchestraMcpIcon18 />}
+          />
+          <OrchestraDialogBody>
+
 
           {materializationEntry && (
             <div className="space-y-4">
@@ -1644,8 +1662,9 @@ export default function McpDetailPage() {
               </label>
             </div>
           )}
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
 
-          <DialogFooter>
             <Button
               variant="outline"
               disabled={materializationPending}
@@ -1676,16 +1695,22 @@ export default function McpDetailPage() {
 
               Materializar ferramenta
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
 
       <Dialog open={toolDialogOpen} onOpenChange={setToolDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Nova Tool MCP</DialogTitle>
-            <DialogDescription>Registre uma tool no catálogo governado. Nenhuma chamada MCP real será executada.</DialogDescription>
-          </DialogHeader>
+        <OrchestraDialog
+          dialogSize="lg"
+          className="mcp-module-dialog mcp-tool-dialog"
+        >
+          <OrchestraDialogHeader
+            title="Nova Tool MCP"
+            description={<>Registre uma tool no catálogo governado. Nenhuma chamada MCP real será executada.</>}
+            icon={<OrchestraMcpIcon19 />}
+          />
+          <OrchestraDialogBody>
+
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -1735,11 +1760,13 @@ export default function McpDetailPage() {
               <p className="text-xs text-muted-foreground">A tool será catalogada com <code>metadata.readOnly=true</code>. O gateway ainda bloqueará risco diferente de baixo, approval pendente e verbos de escrita.</p>
             </div>
           </div>
-          <DialogFooter>
+          </OrchestraDialogBody>
+          <OrchestraDialogFooter>
+
             <Button variant="outline" onClick={() => setToolDialogOpen(false)}>Cancelar</Button>
             <Button onClick={() => { void handleCreateTool(); }} disabled={!toolForm.name || createMcpToolMutation.isPending}>Catalogar</Button>
-          </DialogFooter>
-        </DialogContent>
+          </OrchestraDialogFooter>
+        </OrchestraDialog>
       </Dialog>
     </AppShell>
   );

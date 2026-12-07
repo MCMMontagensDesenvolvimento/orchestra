@@ -1,0 +1,57 @@
+/* ORCHESTRA IA - Etapa 08.3.4-5 */
+
+.chat-feedback-dialog
+.orchestra-dialog-body {
+  gap: 16px;
+}
+
+.chat-feedback-dialog
+.chat-feedback-reasons {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+.chat-feedback-dialog
+.chat-feedback-reasons button {
+  min-height: 34px;
+  padding: 7px 12px;
+
+  border-radius: 999px;
+
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+
+  white-space: normal;
+  text-align: left;
+}
+
+.chat-feedback-dialog
+.chat-feedback-reasons button[aria-pressed="true"] {
+  border-color: hsl(var(--primary) / 0.65);
+
+  background: var(--orchestra-dialog-soft);
+  color: var(--orchestra-dialog-ink);
+}
+
+.chat-feedback-dialog
+.chat-feedback-reasons button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.chat-feedback-dialog
+.orchestra-dialog-body textarea {
+  min-height: 100px;
+  border-radius: 9px;
+  resize: vertical;
+}
+
+@media (max-width: 480px) {
+  .chat-feedback-dialog
+  .chat-feedback-reasons button {
+    min-height: 38px;
+  }
+}
