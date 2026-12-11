@@ -1,14 +1,11 @@
+import { OrchestraCatalogCard } from '@/components/shared/OrchestraCatalogCard';
+import { OrchestraAssistantIcon } from '@/components/shared/OrchestraAssistantIcon';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  ClipboardList,
-  Coins,
-  HardHat,
-  Layers,
   MessageSquare,
   Search,
-  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 import heroArtwork from '@/assets/brand/orchestra-ai-hero.svg';
@@ -28,19 +25,7 @@ function searchable(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 }
 
-function AssistantIcon({ assistant }: { assistant: Assistant }) {
-  const context = searchable(`${assistant.area} ${assistant.name}`);
-  const Icon = /sst|seguranca|epis?\b|saude/.test(context)
-    ? HardHat
-    : /projeto|planejamento/.test(context)
-      ? ClipboardList
-      : /custo|financeir|orcamento|rateio/.test(context)
-        ? Coins
-        : /\brag\b|recuperacao/.test(context)
-          ? ShieldCheck
-          : Layers;
-  return <Icon className="size-7 xl:size-8" aria-hidden="true" />;
-}
+
 
 function formatConversationDate(value: string): string {
   const date = new Date(value);
@@ -83,14 +68,14 @@ function AssistantCard({ assistant }: { assistant: Assistant }) {
   const description = assistant.description || 'Sem descrição cadastrada.';
 
   return (
-    <article className="orchestra-card flex min-w-0 flex-col gap-4 p-4 transition-shadow hover:shadow-md">
-      <div className="flex min-w-0 flex-1 items-start gap-3.5">
-        <div className="grid size-12 shrink-0 place-items-center rounded-panel bg-primary-soft text-primary-ink xl:size-16">
-          <AssistantIcon assistant={assistant} />
+    <OrchestraCatalogCard to={`/chat/${assistant.id}`}>
+      <div className="orchestra-catalog-card__header">
+        <div className="orchestra-catalog-card__icon">
+          <OrchestraAssistantIcon assistant={assistant} />
         </div>
-        <div className="min-w-0 pt-1">
-          <h3 className="line-clamp-2 break-words text-base leading-snug 2xl:line-clamp-1" title={assistant.name}>{assistant.name}</h3>
-          <p className="mt-1 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground" title={description}>
+        <div className="orchestra-catalog-card__content">
+          <h3 className="orchestra-catalog-card__title line-clamp-2" title={assistant.name}>{assistant.name}</h3>
+          <p className="orchestra-catalog-card__description line-clamp-3" title={description}>
             {description}
           </p>
         </div>
@@ -98,13 +83,13 @@ function AssistantCard({ assistant }: { assistant: Assistant }) {
       <Link
         to={`/chat/${assistant.id}`}
         aria-label={`Iniciar conversa com ${assistant.name}`}
-        className="relative flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-soft px-9 py-2 text-center text-sm font-semibold text-primary-ink transition-colors hover:bg-primary/15 active:bg-primary/20"
+        className="orchestra-catalog-card__action"
       >
         <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
         Iniciar conversa
         <ArrowRight className="absolute right-3.5 size-4" aria-hidden="true" />
       </Link>
-    </article>
+    </OrchestraCatalogCard>
   );
 }
 

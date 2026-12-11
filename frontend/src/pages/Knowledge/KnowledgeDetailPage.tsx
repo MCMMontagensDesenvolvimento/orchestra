@@ -1,3 +1,4 @@
+import { knowledgeUploadAccept, knowledgeUploadLabel } from '@/lib/knowledge-upload-formats';
 import { OrchestraDialog, OrchestraDialogHeader, OrchestraDialogBody, OrchestraDialogFooter, OrchestraConfirmDialog } from '@/components/shared/OrchestraDialog';
 import { FileUp as KnowledgeUploadDialogIcon, Database as KnowledgeSourceDialogIcon, Archive as KnowledgeDocumentArchiveIcon } from 'lucide-react';
 import './knowledge-detail.css';
@@ -55,6 +56,7 @@ const statusIcon: Partial<Record<IngestionStatus, React.ReactNode>> = {
 
 const fileTypeIcon: Record<string, string> = {
   CSV: '📋', TXT: '📃', MD: '📑', PLAIN: '📃', MARKDOWN: '📑',
+  PDF: '📕', DOC: '📘', DOCX: '📘', XLS: '📊', XLSX: '📊', HTML: '🌐', HTM: '🌐',
 };
 
 const defaultDataSourceForm = {
@@ -438,7 +440,7 @@ export default function KnowledgeDetailPage() {
           ) : readiness?.warnings?.length ? (
             <p className="mt-2 text-xs opacity-90">{readiness.warnings.map(warning => `${warning.code}: ${warning.message}`).join(' · ')}</p>
           ) : (
-            <p className="mt-2 text-xs opacity-90">Upload operacional TXT/MD/CSV, ingestao local e retrieval governado por policy.</p>
+            <p className="mt-2 text-xs opacity-90">Upload de documentos com extração local, ingestão e retrieval governado por policy.</p>
           )}
         </div>
 
@@ -835,7 +837,7 @@ export default function KnowledgeDetailPage() {
         >
           <OrchestraDialogHeader
             title="Registrar Documento"
-            description={<>Envie TXT, MD ou CSV para "{kb.name}", ou cadastre texto manual para ingestao local.</>}
+            description={<>Envie documentos para "{kb.name}" ou cadastre texto manual para ingestão local.</>}
             icon={<KnowledgeUploadDialogIcon />}
           />
           <OrchestraDialogBody>
@@ -844,7 +846,7 @@ export default function KnowledgeDetailPage() {
             <input
               ref={uploadInputRef}
               type="file"
-              accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"
+              accept={knowledgeUploadAccept}
               className="hidden"
               onChange={event => {
                 const file = event.target.files?.[0] ?? null;
@@ -856,7 +858,8 @@ export default function KnowledgeDetailPage() {
             <button type="button" className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary/50 transition-colors cursor-pointer" onClick={() => uploadInputRef.current?.click()}>
               <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
               <span className="text-sm font-medium">Selecionar arquivo operacional</span>
-              <span className="text-xs text-muted-foreground mt-1">TXT, MD ou CSV em UTF-8</span>
+              <span className="block text-xs text-muted-foreground mt-1">{knowledgeUploadLabel}</span>
+               <span className="block text-[11px] text-muted-foreground mt-1">PDFs precisam conter texto selecionável. Limites de upload e indexação são validados pelo servidor.</span>
             </button>
             {selectedUploadFile && (
               <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">

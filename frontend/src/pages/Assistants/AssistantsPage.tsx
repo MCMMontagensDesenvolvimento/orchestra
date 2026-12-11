@@ -283,7 +283,7 @@ export default function AssistantsPage() {
               errorDescription="Houve um problema ao buscar a lista. Tente novamente em instantes."
             >
               {viewMode === 'cards' ? (
-                <div className="catalog-grid">
+                <div className="catalog-grid orchestra-catalog-grid">
                   {filtered.map(assistant => {
                     const canEdit = canEditAssistant(assistant);
                     const canChat = canChatWithAssistant(assistant);

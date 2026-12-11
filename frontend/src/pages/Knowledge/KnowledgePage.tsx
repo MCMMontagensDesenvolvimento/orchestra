@@ -469,7 +469,7 @@ export default function KnowledgePage() {
             errorDescription="Tente novamente em instantes."
           >
             {waitingForArchived ? <ListLoading rows={4} /> : viewMode === 'card' ? (
-              <div className="knowledge-catalog__grid">
+              <div className="knowledge-catalog__grid orchestra-catalog-grid">
                 {filtered.map((base) => <KnowledgeCatalogCard key={base.id} base={base} actions={actionsFor(base)} />)}
               </div>
             ) : (

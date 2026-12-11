@@ -1,6 +1,6 @@
 import { env } from '../../config/env';
 
-export const supportedKnowledgeUploadExtensions = ['txt', 'md', 'csv'] as const;
+export const supportedKnowledgeUploadExtensions = ['txt', 'md', 'csv', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'html', 'htm'] as const;
 export type KnowledgeUploadExtension = typeof supportedKnowledgeUploadExtensions[number];
 export type KnowledgeRetrievalMode = 'keyword' | 'semantic' | 'hybrid';
 

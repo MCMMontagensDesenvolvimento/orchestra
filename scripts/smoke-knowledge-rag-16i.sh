@@ -37,7 +37,7 @@ print_checklist() {
   cat <<'EOF'
 Manual 16I checklist:
 1. Keep EMBEDDINGS_ENABLED=false unless testing the offline stub or an explicitly approved provider.
-2. Upload a small TXT, MD and CSV file from the Knowledge Hub.
+2. Upload small TXT, MD, CSV, textual PDF, DOC, DOCX, XLS, XLSX, HTML and HTM files from the Knowledge Hub.
 3. Request ingestion for each uploaded document and verify chunks/source references counters.
 4. Open knowledge base readiness and confirm keyword readiness before binding to an assistant.
 5. Bind only bases with allowRuntimeRetrieval=true and matching workspace.
@@ -117,8 +117,8 @@ require_file "$ROOT_DIR/frontend/src/pages/Knowledge/KnowledgeDetailPage.tsx"
 expect_env_value EMBEDDINGS_ENABLED false
 expect_env_value EMBEDDINGS_PROVIDER disabled
 expect_env_value EMBEDDINGS_EXECUTION_ENABLED false
-expect_env_value KNOWLEDGE_MAX_UPLOAD_BYTES 1048576
-expect_env_value KNOWLEDGE_ALLOWED_FILE_TYPES txt,md,csv
+expect_env_value KNOWLEDGE_MAX_UPLOAD_BYTES 10485760
+expect_env_value KNOWLEDGE_ALLOWED_FILE_TYPES txt,md,csv,pdf,doc,docx,xls,xlsx,html,htm
 expect_env_value KNOWLEDGE_RETRIEVAL_MODE hybrid
 expect_env_value KNOWLEDGE_RETRIEVAL_MAX_TOP_K 5
 expect_env_value KNOWLEDGE_RETRIEVAL_MAX_EXCERPT_CHARS 1200
@@ -134,10 +134,13 @@ require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.routes.ts" '/
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.routes.ts" 'getKnowledgeUploadConfig().maxUploadBytes' 'upload route governed max bytes'
 reject_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.routes.ts" '10_485_760' 'hardcoded upload route parser limit'
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.routes.ts" '/:id/policy' 'knowledge policy update route'
-require_pattern "$ROOT_DIR/backend/src/config/env.ts" 'KNOWLEDGE_MAX_UPLOAD_BYTES: z.coerce.number().int().min(1024).max(10_485_760).default(1_048_576)' 'upload env bounds and default'
+require_pattern "$ROOT_DIR/backend/src/config/env.ts" 'KNOWLEDGE_MAX_UPLOAD_BYTES: z.coerce.number().int().min(1024).max(10_485_760).default(10_485_760)' 'upload env bounds and default'
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.config.ts" 'maxUploadBytes: env.KNOWLEDGE_MAX_UPLOAD_BYTES' 'upload config uses governed env'
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.routes.ts" '/:id/readiness' 'base readiness route'
-require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.upload.ts" 'KNOWLEDGE_UPLOAD_BINARY_NOT_SUPPORTED' 'binary upload rejection'
+require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.upload.ts" 'KNOWLEDGE_UPLOAD_BINARY_NOT_SUPPORTED' 'unexpected binary in text upload rejection'
+require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.upload.ts" 'KNOWLEDGE_UPLOAD_EXTRACTION_LIMIT' 'extracted text size guard'
+require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.upload.ts" 'extractKnowledgeText' 'local multiformat extraction'
+require_pattern "$ROOT_DIR/frontend/src/lib/knowledge-upload-formats.ts" 'TXT, MD, CSV, PDF, DOC, DOCX, XLS, XLSX, HTML e HTM' 'frontend multiformat label'
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.repository.ts" 'knowledge_ingestion_unchanged' 'idempotent reingestion event'
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.repository.ts" 'allowRuntimeRetrieval' 'policy-gated readiness'
 require_pattern "$ROOT_DIR/backend/src/modules/knowledge/knowledge.service.ts" 'RAG_RETRIEVAL_FAILED' 'fail-closed semantic retrieval'
@@ -170,7 +173,7 @@ require_pattern "$ROOT_DIR/backend/tests/api/knowledge-mcp-catalog.test.ts" 'tro
 require_pattern "$ROOT_DIR/backend/tests/api/agent-runs.test.ts" 'skips governed RAG for a general question in knowledge_first' '16J knowledge_first general skip test'
 require_pattern "$ROOT_DIR/backend/tests/api/agent-runs.test.ts" 'triggers governed RAG for FAQ intent even when general_allowed is configured' '16J FAQ RAG detector test'
 require_pattern "$ROOT_DIR/backend/src/modules/embeddings/providers/stub-embedding.provider.ts" 'externalProviderCalled: false' 'offline stub metadata'
-require_pattern "$ROOT_DIR/frontend/src/pages/Knowledge/KnowledgeDetailPage.tsx" 'accept=".txt,.md,.csv,text/plain,text/markdown,text/csv"' 'frontend upload accept list'
+require_pattern "$ROOT_DIR/frontend/src/pages/Knowledge/KnowledgeDetailPage.tsx" 'accept={knowledgeUploadAccept}' 'frontend upload accept list'
 require_pattern "$ROOT_DIR/frontend/src/pages/Knowledge/KnowledgeDetailPage.tsx" 'Habilitar retrieval em runtime' 'frontend runtime retrieval CTA'
 require_pattern "$ROOT_DIR/frontend/src/pages/Knowledge/KnowledgeDetailPage.tsx" 'Solicitar embeddings' 'frontend document embeddings action'
 require_pattern "$ROOT_DIR/frontend/src/pages/Knowledge/KnowledgeDetailPage.tsx" 'Solicitar embeddings da base' 'frontend base embeddings action'

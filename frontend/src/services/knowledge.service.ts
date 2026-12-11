@@ -1,3 +1,4 @@
+import { knowledgeUploadExtension, knowledgeUploadMimeType } from '@/lib/knowledge-upload-formats';
 import type {
   AssistantKnowledgeBinding,
   ConnectorType,
@@ -277,12 +278,7 @@ function connectorFromMetadata(metadata: Record<string, unknown> | null | undefi
   return typeof value === 'string' && connectorValues.has(value) ? (value as ConnectorType) : 'api';
 }
 
-function uploadMimeType(file: File) {
-  const extension = file.name.split('.').pop()?.toLowerCase();
-  if (extension === 'csv') return file.type || 'text/csv';
-  if (extension === 'md') return file.type || 'text/markdown';
-  return file.type || 'text/plain';
-}
+const uploadMimeType = knowledgeUploadMimeType;
 
 function mapKnowledgeBase(base: ApiKnowledgeBase): KnowledgeBase {
   const metadata = base.metadata ?? {};
@@ -323,7 +319,9 @@ function mapKnowledgeBase(base: ApiKnowledgeBase): KnowledgeBase {
 }
 
 function mapDocument(document: ApiKnowledgeDocument): KnowledgeDocument {
-  const extension = document.mimeType?.split('/').pop()?.toUpperCase() ?? document.sourceType.toUpperCase();
+  const uploadedExtension = knowledgeUploadExtension(document.title);
+  const extension = (document.sourceType === 'file' && uploadedExtension ? uploadedExtension.toUpperCase() : undefined)
+    ?? document.mimeType?.split('/').pop()?.toUpperCase() ?? document.sourceType.toUpperCase();
   return {
     id: document.id,
     tenantId: document.tenantId,
@@ -639,6 +637,10 @@ export const knowledgeService = {
 
   async uploadDocument(knowledgeBaseId: string, file: File): Promise<KnowledgeDocument> {
     if (env.useMocks) {
+      const extension = knowledgeUploadExtension(file.name);
+      if (!extension || !['txt', 'md', 'csv'].includes(extension)) {
+        throw new Error('A extração de documentos exige o backend real.');
+      }
       const contentText = await file.text();
       return mockResponse({
         ...mockDocuments[0],
