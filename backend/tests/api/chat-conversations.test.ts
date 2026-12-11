@@ -366,6 +366,22 @@ describe('chat conversation endpoints', () => {
     expect(response.body.data.run.id).toBe(runId);
   });
 
+  it('forwards only the opaque one-shot approval identifier to AgentRun', async () => {
+    const approvalId = '00000000-0000-0000-0000-000000000901';
+    await request(createApp()).post(`/api/v1/chat/conversations/${conversationId}/messages`)
+      .set('Cookie', [sessionCookie()]).send({ input: 'Consulta autorizada', mcpExecutionApprovalId: approvalId }).expect(201);
+    expect(mocks.agentRunsService.createForAssistant).toHaveBeenCalledWith(assistantId,
+      expect.objectContaining({ mode: 'published', input: 'Consulta autorizada', mcpExecutionApprovalId: approvalId }),
+      expect.objectContaining({ id: userId }), expect.anything(), expect.objectContaining({ conversationId }));
+  });
+
+  it('rejects malformed MCP approval identifiers before persisting messages', async () => {
+    await request(createApp()).post(`/api/v1/chat/conversations/${conversationId}/messages`)
+      .set('Cookie', [sessionCookie()]).send({ input: 'Consulta', mcpExecutionApprovalId: 'invalid' }).expect(422);
+    expect(mocks.chatConversationsRepository.createMessage).not.toHaveBeenCalled();
+    expect(mocks.agentRunsService.createForAssistant).not.toHaveBeenCalled();
+  });
+
   it('rejects frontend attempts to select MCP tools or approvals', async () => {
     const response = await request(createApp())
       .post(`/api/v1/chat/conversations/${conversationId}/messages`)

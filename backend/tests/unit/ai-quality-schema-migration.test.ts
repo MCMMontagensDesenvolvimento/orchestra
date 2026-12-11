@@ -92,9 +92,9 @@ describe('AI quality evaluation foundation migration 13A', () => {
   it('adds 13B snapshot fields to evaluation runs with SHA-256 checks', () => {
     const run = modelBlock('AiQualityEvaluationRun');
     expect(run).toContain('assistantSnapshotHash');
-    expect(run).toContain('assistantSnapshotSummary Json?');
+    expect(run).toMatch(/^[ \t]*assistantSnapshotSummary[ \t]+Json\?(?=[ \t]|$)/m);
     expect(run).toContain('testSetSnapshotHash');
-    expect(run).toContain('testSetSnapshotSummary Json?');
+    expect(run).toMatch(/^[ \t]*testSetSnapshotSummary[ \t]+Json\?(?=[ \t]|$)/m);
     expect(migration13b).toContain('ADD COLUMN "assistant_snapshot_hash" CHAR(64)');
     expect(migration13b).toContain('ADD COLUMN "assistant_snapshot_summary" JSONB');
     expect(migration13b).toContain('ADD COLUMN "test_set_snapshot_hash" CHAR(64)');

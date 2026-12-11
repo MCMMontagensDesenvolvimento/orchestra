@@ -501,6 +501,9 @@ export class McpRemoteCatalogImportApplyPersistenceRepository implements McpRemo
         externalName: input.externalName,
       },
     });
+    if (existing?.materializedMcpToolId) {
+      throw new McpRemoteCatalogApplyConflictError('materialized catalog entry requires a governed lifecycle operation.');
+    }
     if (!existing || existing.lifecycleStatus === 'archived') {
       throw new McpRemoteCatalogApplyConflictError('remote catalog entry was not found in scope or is archived.');
     }
@@ -534,6 +537,7 @@ export class McpRemoteCatalogImportApplyPersistenceRepository implements McpRemo
         workspaceId: input.workspaceId,
         mcpServerId: input.serverId,
         externalName: input.externalName,
+        materializedMcpToolId: null,
         ...(typeof input.expectedRevision === 'number' ? { revision: input.expectedRevision } : {}),
       },
       data: {
@@ -592,6 +596,9 @@ export class McpRemoteCatalogImportApplyPersistenceRepository implements McpRemo
         externalName: input.externalName,
       },
     });
+    if (existing?.materializedMcpToolId) {
+      throw new McpRemoteCatalogApplyConflictError('materialized catalog entry requires a governed lifecycle operation.');
+    }
     if (!existing || existing.lifecycleStatus === 'archived') {
       throw new McpRemoteCatalogApplyConflictError('remote catalog entry was not found in scope or is archived.');
     }
@@ -610,6 +617,7 @@ export class McpRemoteCatalogImportApplyPersistenceRepository implements McpRemo
         workspaceId: input.workspaceId,
         mcpServerId: input.serverId,
         externalName: input.externalName,
+        materializedMcpToolId: null,
         ...(typeof input.expectedRevision === 'number' ? { revision: input.expectedRevision } : {}),
       },
       data: {

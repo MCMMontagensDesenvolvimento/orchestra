@@ -140,16 +140,36 @@ function controlledEndpoint(baseUrl: string, allowedOrigin: string, pathname: st
   return new URL(pathname, `${allowedOrigin}/`).toString();
 }
 
-async function defaultCredentialResolver(secretRef: string) {
+function readCorporateReadonlyCredential(
+  secretRef: string,
+  environment: NodeJS.ProcessEnv,
+) {
   const match = /^env:\/\/(ORCHESTRA_CORPORATE_READONLY_[A-Z0-9_]+)$/.exec(secretRef);
   if (!match) {
     throw new AppError(409, 'MCP_REMOTE_SECRET_REF_REQUIRED', 'Corporate read-only requires an approved logical secret reference.');
   }
-  const value = process.env[match[1]];
+  const value = environment[match[1]];
   if (!value || value.length < 12 || value.length > 4096 || !/^[\x21-\x7e]+$/.test(value)) {
     throw new AppError(409, 'MCP_REMOTE_SECRET_REF_REQUIRED', 'Corporate read-only credential is not available through the approved reference.');
   }
   return value;
+}
+
+// The assessment receives only a boolean, never the credential value.
+export function hasCorporateReadonlyCredential(
+  secretRef: string,
+  environment: NodeJS.ProcessEnv = process.env,
+): boolean {
+  try {
+    readCorporateReadonlyCredential(secretRef, environment);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function defaultCredentialResolver(secretRef: string) {
+  return readCorporateReadonlyCredential(secretRef, process.env);
 }
 
 async function readBoundedJson(response: Response, maxBytes: number) {

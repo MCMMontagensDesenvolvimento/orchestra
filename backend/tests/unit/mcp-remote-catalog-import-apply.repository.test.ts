@@ -543,6 +543,25 @@ describe('MCP remote catalog import apply persistence repository 11J', () => {
     })).rejects.toMatchObject({ code: 'MCP_REMOTE_CATALOG_APPLY_CONFLICT' });
   });
 
+  it.each(['update', 'deprecate'])('rejects %s of a materialized catalog entry', async (operation) => {
+    const { fake, repository } = repositoryWith();
+    const created = await repository.createToolDraft({
+      tenantId, workspaceId, serverId, externalName: 'remote_health',
+      catalogDraft: draft('remote_health'), policyDraft: closedPolicy, applyContext: applyContext(),
+    });
+    fake.entries[0].materializedMcpToolId = 'materialized-tool';
+    const common = { id: created.id, tenantId, workspaceId, serverId, externalName: 'remote_health',
+      expectedRevision: 1, applyContext: applyContext({ applyHash: hashB }) };
+    if (operation === 'update') {
+      await expect(repository.updateToolDraft({ ...common, displayName: 'Changed',
+        catalogDraft: draft('remote_health'), policyDraft: closedPolicy })).rejects.toMatchObject({ code: 'MCP_REMOTE_CATALOG_APPLY_CONFLICT' });
+    } else {
+      await expect(repository.deprecateToolDraft({ ...common, reason: 'Removed remotely.' })).rejects.toMatchObject({ code: 'MCP_REMOTE_CATALOG_APPLY_CONFLICT' });
+    }
+    expect(fake.entries[0].revision).toBe(1);
+    expect(fake.entries[0].materializedMcpToolId).toBe('materialized-tool');
+  });
+
   it('deprecates an entry without hard delete or runtime side effects', async () => {
     const { fake, repository } = repositoryWith();
     const created = await repository.createToolDraft({

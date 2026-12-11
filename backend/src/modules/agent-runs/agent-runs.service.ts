@@ -1427,6 +1427,7 @@ export const agentRunsService = {
         tenantId: user.tenant.id,
         workspaceId: assistant.workspaceId,
         assistantId: assistant.id,
+        approvedMcpBindingId: claimedMcpExecutionApproval?.assistantMcpBindingId,
       });
       resolvedRag = {
         queryId: null,
@@ -1560,6 +1561,7 @@ export const agentRunsService = {
         && claimedMcpExecutionApproval.expiresAt
         ? {
           status: 'claimed',
+          requestedById: claimedMcpExecutionApproval.requestedById,
           tenantId: claimedMcpExecutionApproval.tenantId,
           workspaceId: claimedMcpExecutionApproval.workspaceId,
           assistantId: claimedMcpExecutionApproval.assistantId,

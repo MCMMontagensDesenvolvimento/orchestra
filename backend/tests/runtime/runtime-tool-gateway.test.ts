@@ -355,7 +355,9 @@ describe('Agno governed tool gateway', () => {
     });
     mocks.mcpRepository.findToolForExecution.mockResolvedValue(remoteTool);
     mocks.mcpRepository.listMatchingBindings.mockResolvedValue([bindingFixture({ mode: 'enabled_placeholder' })]);
-    const executeTool = vi.fn(async () => ({
+    const executeTool = vi.fn(async (_spec, beforeTransport) => {
+      await beforeTransport();
+      return ({
       executionId: 'controlled-fake',
       status: 'completed' as const,
       content: '{"matches":2}',
@@ -367,7 +369,8 @@ describe('Agno governed tool gateway', () => {
       remoteHost: 'mcp.example.test',
       events: [],
       sanitizedMetadata: {},
-    }));
+      });
+    });
     const createRemoteClient = vi.fn(() => ({ executeTool }));
     const service = createRuntimeToolGatewayService({ createRemoteClient });
     service.activateRun(specFixture({ descriptor: { name: 'search_records' } }), {
@@ -436,11 +439,13 @@ describe('Agno governed tool gateway', () => {
       policies: [{ sandboxOnly: false, requiresApproval: true, allowRuntimeExecution: true, blockedByDefault: false }],
     }));
     mocks.mcpRepository.listMatchingBindings.mockResolvedValue([
-      bindingFixture({ mode: 'enabled_placeholder', requiresApprovalOverride: true }),
+      bindingFixture({ isEnabled: false, mode: 'disabled', requiresApprovalOverride: true }),
     ]);
     mocks.mcpExecutionApprovalService.validateClaimedForGateway.mockResolvedValue({ id: 'approval-claimed' });
     mocks.mcpExecutionApprovalService.consumeForGateway.mockResolvedValue({ id: 'approval-consumed' });
-    const executeTool = vi.fn(async () => ({
+    const executeTool = vi.fn(async (_spec, beforeTransport) => {
+      await beforeTransport();
+      return ({
       executionId: 'controlled-approved',
       status: 'completed' as const,
       content: '{"matches":1}',
@@ -452,7 +457,8 @@ describe('Agno governed tool gateway', () => {
       remoteHost: 'mcp.example.test',
       events: [],
       sanitizedMetadata: {},
-    }));
+      });
+    });
     const service = createRuntimeToolGatewayService({ createRemoteClient: () => ({ executeTool }) });
     service.activateRun(specFixture({ descriptor: { name: 'search_records', approvalRequired: false } }), {
       provider: 'agno_http',
@@ -462,12 +468,11 @@ describe('Agno governed tool gateway', () => {
     const response = await service.execute(toolRequest(), { requestId: 'req_approved_once' });
 
     expect(response.status).toBe('succeeded');
-    expect(mocks.mcpExecutionApprovalService.validateClaimedForGateway).toHaveBeenCalledOnce();
+    expect(mocks.mcpExecutionApprovalService.validateClaimedForGateway).toHaveBeenCalledTimes(2);
     expect(mocks.mcpExecutionApprovalService.consumeForGateway).toHaveBeenCalledOnce();
-    expect(mocks.mcpExecutionApprovalService.consumeForGateway.mock.invocationCallOrder[0])
-      .toBeLessThan(executeTool.mock.invocationCallOrder[0]);
-    expect(mocks.mcpExecutionApprovalService.correlateConsumedToolCall)
-      .toHaveBeenCalledWith(runId, expect.stringMatching(/^[0-9a-f-]{36}$/));
+    expect(mocks.mcpExecutionApprovalService.consumeForGateway).toHaveBeenCalledWith(expect.objectContaining({
+      toolCallId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    }));
     expect(mocks.mcpRepository.createMcpToolCallWithEvents).toHaveBeenCalledWith(expect.objectContaining({
       approvalRequiredSnapshot: true,
       policySnapshot: expect.objectContaining({
@@ -499,7 +504,7 @@ describe('Agno governed tool gateway', () => {
       policies: [{ sandboxOnly: false, requiresApproval: true, allowRuntimeExecution: true, blockedByDefault: false }],
     }));
     mocks.mcpRepository.listMatchingBindings.mockResolvedValue([
-      bindingFixture({ mode: 'enabled_placeholder', requiresApprovalOverride: true }),
+      bindingFixture({ isEnabled: false, mode: 'disabled', requiresApprovalOverride: true }),
     ]);
     const createRemoteClient = vi.fn();
     const service = createRuntimeToolGatewayService({ createRemoteClient });
@@ -556,12 +561,16 @@ describe('Agno governed tool gateway', () => {
     mocks.mcpRepository.listMatchingBindings.mockResolvedValue([bindingFixture({ mode: 'enabled_placeholder' })]);
     mocks.mcpExecutionApprovalService.validateClaimedForGateway
       .mockResolvedValueOnce({ id: 'approval-claimed' })
+      .mockResolvedValueOnce({ id: 'approval-claimed' })
       .mockResolvedValueOnce(null);
     mocks.mcpExecutionApprovalService.consumeForGateway.mockResolvedValueOnce({ id: 'approval-consumed' });
-    const executeTool = vi.fn(async () => ({
+    const executeTool = vi.fn(async (_spec, beforeTransport) => {
+      await beforeTransport();
+      return ({
       executionId: 'controlled-once', status: 'completed' as const, content: '{}', outputHash: 'hash', durationMs: 1,
       externalMcpCalled: true, simulated: true, events: [], sanitizedMetadata: {},
-    }));
+      });
+    });
     const service = createRuntimeToolGatewayService({ createRemoteClient: () => ({ executeTool }) });
     service.activateRun(specFixture({ maxToolCalls: 2 }), { provider: 'agno_http', assistantPublicationId: publicationId });
 
@@ -586,10 +595,13 @@ describe('Agno governed tool gateway', () => {
     mocks.mcpRepository.listMatchingBindings.mockResolvedValue([bindingFixture({ mode: 'enabled_placeholder' })]);
     mocks.mcpExecutionApprovalService.validateClaimedForGateway.mockResolvedValue({ id: 'approval-claimed' });
     mocks.mcpExecutionApprovalService.consumeForGateway.mockResolvedValue({ id: 'approval-consumed', status: 'consumed' });
-    const executeTool = vi.fn(async () => ({
+    const executeTool = vi.fn(async (_spec, beforeTransport) => {
+      await beforeTransport();
+      return ({
       executionId: 'controlled-failed', status: 'failed' as const, durationMs: 1,
       externalMcpCalled: false, simulated: true, events: [], sanitizedMetadata: {},
-    }));
+      });
+    });
     const service = createRuntimeToolGatewayService({ createRemoteClient: () => ({ executeTool }) });
     service.activateRun(specFixture(), { provider: 'agno_http', assistantPublicationId: publicationId });
 
@@ -609,7 +621,7 @@ describe('Agno governed tool gateway', () => {
         outgoing.end('{}');
         return;
       }
-      for await (const _chunk of incoming) { /* consume without persisting or logging raw arguments */ }
+      for await (const chunk of incoming) { void chunk; /* consume without persisting or logging raw arguments */ }
       const body = JSON.stringify({ status: 'completed', content: '{"matches":[]}', simulated: false });
       outgoing.writeHead(200, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) });
       outgoing.end(body);

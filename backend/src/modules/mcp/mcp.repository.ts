@@ -1,6 +1,12 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type McpServer } from '@prisma/client';
 import { prisma } from '../../infrastructure/prisma/prisma.service';
 import { paginationOffset } from '../../shared/validation/pagination';
+import {
+  mcpToolEligibilitySelect,
+  assessCorporateReadonlyToolEligibility,
+  toolEligibilityRevision,
+} from './remote/mcp-remote-tool-eligibility';
+import type { McpRemoteServerAssessmentInput } from './remote/mcp-remote-server-assessment';
 import type {
   AssistantMcpBindingCreateInput,
   AssistantMcpBindingUpdateInput,
@@ -100,6 +106,23 @@ function scopedServerWhere(id: string, tenantId: string, workspaceIds: string[])
   } satisfies Prisma.McpServerWhereInput;
 }
 
+function serverRevisionWhere(server: McpServer): Prisma.McpServerWhereInput {
+  return {
+    id: server.id,
+    tenantId: server.tenantId,
+    workspaceId: server.workspaceId,
+    updatedAt: server.updatedAt,
+    deletedAt: server.deletedAt,
+    serverType: server.serverType,
+    status: server.status,
+    trustLevel: server.trustLevel,
+    riskLevel: server.riskLevel,
+    baseUrl: server.baseUrl,
+    authType: server.authType,
+    secretRef: server.secretRef,
+  };
+}
+
 function jsonInput(value: unknown) {
   return value as Prisma.InputJsonValue | undefined;
 }
@@ -108,6 +131,8 @@ function requiresApprovalForRisk(riskLevel: string, requested?: boolean) {
   if (riskLevel === 'high' || riskLevel === 'critical') return true;
   return requested ?? false;
 }
+
+class McpEligibilityConflict extends Error {}
 
 export const mcpRepository = {
   async listServers(tenantId: string, workspaceIds: string[], query: McpServersQuery) {
@@ -178,27 +203,98 @@ export const mcpRepository = {
     });
   },
 
-  async updateServer(id: string, tenantId: string, workspaceIds: string[], input: McpServerUpdateInput) {
-    const existing = await prisma.mcpServer.findFirst({
-      where: scopedServerWhere(id, tenantId, workspaceIds),
-      select: { id: true },
+  async updateServer(
+    id: string,
+    tenantId: string,
+    workspaceIds: string[],
+    input: McpServerUpdateInput,
+    expected: McpServer,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.mcpServer.updateMany({
+        where: {
+          AND: [
+            scopedServerWhere(id, tenantId, workspaceIds),
+            serverRevisionWhere(expected),
+          ],
+        },
+        data: {
+          name: input.name,
+          description: input.description,
+          serverType: input.serverType,
+          baseUrl: input.baseUrl,
+          status: input.status,
+          trustLevel: input.trustLevel,
+          riskLevel: input.riskLevel,
+          authType: input.authType,
+          secretRef: input.secretRef,
+          metadata: input.metadata === null
+            ? Prisma.JsonNull
+            : jsonInput(input.metadata),
+        },
+      });
+
+      if (updated.count !== 1) return null;
+
+      return tx.mcpServer.findUniqueOrThrow({
+        where: { id },
+        include: mcpServerInclude,
+      });
     });
-    if (!existing) return null;
-    return prisma.mcpServer.update({
-      where: { id: existing.id },
-      data: {
-        name: input.name,
-        description: input.description,
-        serverType: input.serverType,
-        baseUrl: input.baseUrl,
-        status: input.status,
-        trustLevel: input.trustLevel,
-        riskLevel: input.riskLevel,
-        authType: input.authType,
-        secretRef: input.secretRef,
-        metadata: input.metadata === null ? Prisma.JsonNull : jsonInput(input.metadata),
-      },
-      include: mcpServerInclude,
+  },
+
+  async classifyRemoteServer(
+    expected: McpServer,
+    tenantId: string,
+    workspaceIds: string[],
+    audit: Prisma.AuditLogUncheckedCreateInput,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.mcpServer.updateMany({
+        where: {
+          AND: [
+            scopedServerWhere(expected.id, tenantId, workspaceIds),
+            serverRevisionWhere(expected),
+          ],
+          serverType: 'remote',
+          status: 'active',
+          deletedAt: null,
+          tools: {
+            none: {
+              deletedAt: null,
+              isEnabled: true,
+            },
+          },
+          policies: {
+            none: {
+              OR: [
+                { allowRuntimeExecution: true },
+                { sandboxOnly: false },
+                { blockedByDefault: false },
+              ],
+            },
+          },
+          executionApprovals: {
+            none: {
+              status: { in: ['pending', 'approved', 'claimed'] },
+            },
+          },
+        },
+        data: {
+          trustLevel: 'trusted',
+          riskLevel: 'low',
+        },
+      });
+
+      if (updated.count !== 1) return null;
+
+      // Governance classification and its audit evidence are atomic.
+      await tx.auditLog.create({ data: audit });
+
+      return tx.mcpServer.findUniqueOrThrow({
+        where: { id: expected.id },
+        include: mcpServerInclude,
+      });
     });
   },
 
@@ -250,6 +346,176 @@ export const mcpRepository = {
       },
       include: mcpToolInclude,
     });
+  },
+
+  findToolForEligibility(toolId: string, tenantId: string, workspaceIds: string[]) {
+    return prisma.mcpTool.findFirst({
+      where: { id: toolId, tenantId, workspaceId: { in: workspaceIds } },
+      select: mcpToolEligibilitySelect,
+    });
+  },
+
+  async grantToolEligibility(input: {
+    toolId: string;
+    tenantId: string;
+    workspaceIds: string[];
+    expectedRevision: string;
+    config: Omit<McpRemoteServerAssessmentInput, 'server'>;
+    actorUserId: string;
+    requestId: string;
+    ipAddress?: string;
+    userAgent?: string;
+    reasonHash: string;
+    reasonLength: number;
+  }) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const current = await tx.mcpTool.findFirst({
+          where: { id: input.toolId, tenantId: input.tenantId, workspaceId: { in: input.workspaceIds } },
+          select: mcpToolEligibilitySelect,
+        });
+        if (!current) return { status: 'not_found' as const };
+        if (toolEligibilityRevision(current) !== input.expectedRevision) {
+          return { status: 'conflict' as const };
+        }
+        const assessment = assessCorporateReadonlyToolEligibility(current, input.config);
+        if (assessment.status !== 'candidate') {
+          return { status: 'blocked' as const, reasons: assessment.reasons };
+        }
+        const policy = current.policies[0];
+        if (!policy) throw new McpEligibilityConflict();
+        const toolWrite = await tx.mcpTool.updateMany({
+          where: {
+            id: current.id, tenantId: input.tenantId, workspaceId: current.workspaceId,
+            mcpServerId: current.mcpServerId, updatedAt: current.updatedAt,
+            deletedAt: null, isEnabled: false, requiresApproval: true, riskLevel: 'low',
+            server: { is: { id: current.mcpServerId, tenantId: input.tenantId,
+              workspaceId: current.workspaceId, updatedAt: current.server.updatedAt,
+              serverType: 'remote', status: 'active', deletedAt: null,
+              trustLevel: 'trusted', riskLevel: 'low' } },
+          },
+          data: { isEnabled: true },
+        });
+        if (toolWrite.count !== 1) throw new McpEligibilityConflict();
+        const policyWrite = await tx.mcpToolPolicy.updateMany({
+          where: {
+            id: policy.id, tenantId: input.tenantId, workspaceId: current.workspaceId,
+            mcpServerId: current.mcpServerId, mcpToolId: current.id, updatedAt: policy.updatedAt,
+            allowRuntimeExecution: false, sandboxOnly: true, blockedByDefault: true,
+            requiresApproval: true,
+          },
+          data: { allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false },
+        });
+        // Never return a failure after a partial mutation: throw to roll back.
+        if (policyWrite.count !== 1) throw new McpEligibilityConflict();
+        await tx.auditLog.create({ data: {
+          tenantId: input.tenantId, workspaceId: current.workspaceId,
+          actorUserId: input.actorUserId, requestId: input.requestId,
+          ipAddress: input.ipAddress, userAgent: input.userAgent,
+          action: 'mcp_tool_governance_eligibility_granted', entity: 'mcp_tool', entityId: current.id,
+          metadata: {
+            mcpServerId: current.mcpServerId, policyId: policy.id,
+            catalogEntryId: current.remoteCatalogEntry?.id ?? null,
+            previousRevision: input.expectedRevision,
+            reasonHash: input.reasonHash, reasonLength: input.reasonLength,
+            requiresApproval: true, executionAuthorized: false,
+          },
+        } });
+        const tool = await tx.mcpTool.findUniqueOrThrow({ where: { id: current.id }, include: mcpToolInclude });
+        return { status: 'granted' as const, tool };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof McpEligibilityConflict
+        || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')) {
+        return { status: 'conflict' as const };
+      }
+      throw error;
+    }
+  },
+
+  async revokeRemoteGovernance(input: {
+    target: 'server' | 'tool';
+    id: string;
+    tenantId: string;
+    workspaceIds: string[];
+    actorUserId: string;
+    requestId: string;
+    ipAddress?: string;
+    userAgent?: string;
+    reasonHash: string;
+    reasonLength: number;
+  }) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const scope = { tenantId: input.tenantId, workspaceId: { in: input.workspaceIds } };
+        const tool = input.target === 'tool'
+          ? await tx.mcpTool.findFirst({ where: { ...scope, id: input.id }, include: { server: true } })
+          : null;
+        const server = input.target === 'server'
+          ? await tx.mcpServer.findFirst({ where: { ...scope, id: input.id } })
+          : tool?.server;
+        if (!server || server.tenantId !== input.tenantId || !input.workspaceIds.includes(server.workspaceId)
+          || (tool && tool.workspaceId !== server.workspaceId)) return { status: 'not_found' as const };
+        if (server.serverType !== 'remote' && server.serverType !== 'external') return { status: 'blocked' as const };
+        const exact = { tenantId: input.tenantId, workspaceId: server.workspaceId, mcpServerId: server.id };
+        const toolScope = { ...exact, ...(tool ? { mcpToolId: tool.id } : {}) };
+        const now = new Date();
+        if (!tool) {
+          const write = await tx.mcpServer.updateMany({
+            where: { ...scope, ...serverRevisionWhere(server) },
+            data: { trustLevel: 'restricted', riskLevel: 'medium' },
+          });
+          if (write.count !== 1) throw new McpEligibilityConflict();
+        }
+        const tools = await tx.mcpTool.updateMany({
+          where: { ...exact, ...(tool ? { id: tool.id } : {}) },
+          data: { isEnabled: false, requiresApproval: true },
+        });
+        if (tool && tools.count !== 1) throw new McpEligibilityConflict();
+        const policies = await tx.mcpToolPolicy.updateMany({
+          where: toolScope,
+          data: { allowRuntimeExecution: false, sandboxOnly: true, blockedByDefault: true, requiresApproval: true },
+        });
+        const bindings = await tx.assistantMcpBinding.updateMany({
+          where: toolScope,
+          data: { isEnabled: false, mode: 'disabled', requiresApprovalOverride: true },
+        });
+        // Keep terminal approvals and prior approval/claim evidence untouched.
+        const cancelled = await tx.mcpExecutionApproval.updateManyAndReturn({
+          where: { ...toolScope, status: { in: ['pending', 'approved'] } },
+          data: { status: 'cancelled', cancelledAt: now }, select: { id: true },
+        });
+        const expired = await tx.mcpExecutionApproval.updateManyAndReturn({
+          where: { ...toolScope, status: 'claimed' },
+          data: { status: 'expired' }, select: { id: true },
+        });
+        const counts = { tools: tools.count, policies: policies.count, bindings: bindings.count,
+          cancelledApprovals: cancelled.length, expiredClaims: expired.length };
+        const auditBase = { tenantId: input.tenantId, workspaceId: server.workspaceId,
+          actorUserId: input.actorUserId, requestId: input.requestId,
+          ipAddress: input.ipAddress, userAgent: input.userAgent };
+        const action = tool ? 'mcp_tool_governance_eligibility_revoked' : 'mcp_server_governance_classification_revoked';
+        await tx.auditLog.create({ data: { ...auditBase, action, entity: tool ? 'mcp_tool' : 'mcp_server',
+          entityId: input.id, metadata: { mcpServerId: server.id, mcpToolId: tool?.id ?? null,
+            ...counts, reasonHash: input.reasonHash, reasonLength: input.reasonLength, executionAuthorized: false } } });
+        if (cancelled.length || expired.length) {
+          await tx.auditLog.createMany({ data: [
+            ...cancelled.map(row => ({ ...auditBase, action: 'mcp_execution_approval_invalidated_by_governance',
+              entity: 'mcp_execution_approval', entityId: row.id, metadata: { status: 'cancelled', mcpServerId: server.id } })),
+            ...expired.map(row => ({ ...auditBase, action: 'mcp_execution_approval_invalidated_by_governance',
+              entity: 'mcp_execution_approval', entityId: row.id, metadata: { status: 'expired', mcpServerId: server.id } })),
+          ] });
+        }
+        return { status: 'revoked' as const, serverId: server.id, toolId: tool?.id ?? null, counts,
+          executionAuthorized: false as const };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof McpEligibilityConflict
+        || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')) {
+        return { status: 'conflict' as const };
+      }
+      throw error;
+    }
   },
 
   createTool(input: McpToolCreateInput & { tenantId: string; workspaceId: string; mcpServerId: string }) {

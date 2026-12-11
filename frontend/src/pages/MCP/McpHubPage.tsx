@@ -63,7 +63,7 @@ interface ServerFormData {
 }
 
 const defaultForm: ServerFormData = {
-  name: '', description: '', url: '', authType: 'none', riskLevel: 'low',
+  name: '', description: '', url: '', authType: 'none', riskLevel: 'medium',
   version: '1.0.0', owner: '', status: 'disabled',
   credentialRef: '',
 };
@@ -134,8 +134,8 @@ function buildServerPayload(formData: ServerFormData): McpServerPayload {
     baseUrl: formData.url.trim() || undefined,
     status: mapServerStatus(formData.status),
     serverType: 'remote',
-    trustLevel: formData.riskLevel === 'low' ? 'trusted' : formData.riskLevel === 'medium' ? 'restricted' : 'experimental',
-    riskLevel: formData.riskLevel,
+    trustLevel: 'restricted',
+    riskLevel: 'medium',
     authType: mapAuthType(formData.authType),
     secretRef: formData.credentialRef.trim() || undefined,
     metadata: {
@@ -144,6 +144,19 @@ function buildServerPayload(formData: ServerFormData): McpServerPayload {
       phase: 'remote_readonly_homologation',
     },
   };
+}
+
+function buildServerUpdatePayload(form: ServerFormData, server: McpServer): Partial<McpServerPayload> {
+  const payload: Partial<McpServerPayload> = {};
+  if (form.name.trim() !== server.name) payload.name = form.name.trim();
+  if (form.description.trim() !== server.description) payload.description = form.description.trim();
+  if (form.url.trim() !== server.url) payload.baseUrl = form.url.trim() || undefined;
+  if (mapAuthType(form.authType) !== mapAuthType(server.authType)) payload.authType = mapAuthType(form.authType);
+  if (mapServerStatus(form.status) !== mapServerStatus(server.status)) payload.status = mapServerStatus(form.status);
+  if (form.credentialRef.trim()) payload.secretRef = form.credentialRef.trim();
+  if (form.version !== server.version || form.owner !== server.owner) payload.metadata = { ...metadataRecord(server.metadata), version: form.version, owner: form.owner };
+  // An empty PATCH is rejected by the API; use the unchanged name only.
+  return Object.keys(payload).length ? payload : { name: server.name };
 }
 
 function metadataRecord(value: unknown): Record<string, unknown> {
@@ -217,7 +230,7 @@ export default function McpHubPage() {
   const handleEdit = async () => {
     if (!selected) return;
     try {
-      const updated = await updateMcpServerMutation.mutateAsync({ id: selected.id, payload: buildServerPayload(formData) });
+      const updated = await updateMcpServerMutation.mutateAsync({ id: selected.id, payload: buildServerUpdatePayload(formData, selected) });
       setServers(prev => prev.map(server => server.id === updated.id ? updated : server));
       setEditOpen(false);
       toast({ title: 'Servidor atualizado', description: 'Todas as configurações foram salvas.' });
@@ -258,11 +271,10 @@ export default function McpHubPage() {
         baseUrl: server.url,
         status: 'disabled',
         serverType: server.serverType ?? 'remote',
-        trustLevel: server.trustLevel ?? 'restricted',
-        riskLevel: server.riskLevel,
+        trustLevel: 'restricted',
+        riskLevel: 'medium',
         authType: mapAuthType(server.authType),
         metadata: {
-          ...(typeof server.metadata === 'object' && server.metadata ? server.metadata : {}),
           version: server.version,
           owner: server.owner,
           phase: 'remote_readonly_homologation',
@@ -307,15 +319,7 @@ export default function McpHubPage() {
         </div>
         <div className="space-y-2">
           <Label>Nível de Risco</Label>
-          <Select value={formData.riskLevel} onValueChange={v => setFormData(p => ({ ...p, riskLevel: v as RiskLevel }))}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="low">Baixo</SelectItem>
-              <SelectItem value="medium">Médio</SelectItem>
-              <SelectItem value="high">Alto</SelectItem>
-              <SelectItem value="critical">Crítico</SelectItem>
-            </SelectContent>
-          </Select>
+          <Input readOnly value={riskLevelLabel(formData.riskLevel)} /><p className="text-xs text-muted-foreground">Classificação alterada somente na governança administrativa.</p>
         </div>
       </div>
       <div className="space-y-2">
@@ -390,15 +394,7 @@ export default function McpHubPage() {
       <TabsContent value="security" className="space-y-4 mt-4">
         <div className="space-y-2">
           <Label>Nível de Risco</Label>
-          <Select value={formData.riskLevel} onValueChange={v => setFormData(p => ({ ...p, riskLevel: v as RiskLevel }))}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="low">🟢 Baixo</SelectItem>
-              <SelectItem value="medium">🟡 Médio</SelectItem>
-              <SelectItem value="high">🟠 Alto</SelectItem>
-              <SelectItem value="critical">🔴 Crítico</SelectItem>
-            </SelectContent>
-          </Select>
+          <Input readOnly value={riskLevelLabel(formData.riskLevel)} /><p className="text-xs text-muted-foreground">Classificação alterada somente na governança administrativa.</p>
         </div>
         <div className="rounded-lg border border-warning/30 bg-warning/5 p-4">
           <div className="flex gap-2">

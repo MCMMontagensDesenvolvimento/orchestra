@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { responseScopeModeFromMetadata } from '../../shared/policies/response-scope';
 import { agentRunsRepository } from '../agent-runs/agent-runs.repository';
+import { isMcpExecutionApprovalBinding } from '../mcp/mcp-execution-binding.policy';
 import type { AgentRunMode } from '../agent-runs/agent-runs.schema';
 import type { AgentRunPrecheckSnapshot } from '../agent-runs/agent-runs.types';
 import type { LlmProviderName } from '../llm/llm.types';
@@ -149,6 +150,7 @@ function buildMcpSummary(
   runId: string,
   assistantId: string,
   assistantVersionId: string | null,
+  userId: string,
   approval?: RuntimeMcpExecutionApprovalGrant,
 ): RuntimeMcpSummary {
   const allowedSandboxTools: RuntimeMcpSummary['allowedSandboxTools'] = [];
@@ -159,10 +161,6 @@ function buildMcpSummary(
     const tool = binding.tool;
     if (!tool) {
       blockedTools.push({ id: binding.id, name: binding.server.name, reason: 'binding_without_tool' });
-      continue;
-    }
-    if (binding.mode === 'disabled') {
-      blockedTools.push({ id: tool.id, name: tool.name, reason: 'binding_disabled' });
       continue;
     }
     if (binding.server.deletedAt || binding.server.status !== 'active') {
@@ -181,6 +179,7 @@ function buildMcpSummary(
     const approvalSatisfiedForRun = Boolean(
       approval
       && approval.status === 'claimed'
+      && approval.requestedById === userId
       && executionMode === 'published'
       && assistantVersionId
       && approval.tenantId === binding.tenantId
@@ -193,8 +192,7 @@ function buildMcpSummary(
       && approval.claimedByAgentRunId === runId
       && approval.expiresAt.getTime() > Date.now()
       && remote
-      && binding.mcpToolId === tool.id
-      && binding.mode === 'enabled_placeholder'
+      && isMcpExecutionApprovalBinding(binding, tool.id)
       && binding.server.trustLevel === 'trusted'
       && binding.server.riskLevel === 'low'
       && Boolean(tool.metadata && typeof tool.metadata === 'object' && !Array.isArray(tool.metadata) && (tool.metadata as Record<string, unknown>).readOnly === true)
@@ -202,6 +200,10 @@ function buildMcpSummary(
       && toolPolicy.sandboxOnly === false
       && toolPolicy.blockedByDefault === false
     );
+    if ((!binding.isEnabled || binding.mode === 'disabled') && !approvalSatisfiedForRun) {
+      blockedTools.push({ id: tool.id, name: tool.name, reason: 'binding_disabled' });
+      continue;
+    }
     const riskRequiresExplicitFlow = tool.riskLevel === 'medium'
       || tool.riskLevel === 'high'
       || tool.riskLevel === 'critical';
@@ -255,6 +257,7 @@ export async function buildRuntimeExecutionContext(input: BuildRuntimeContextInp
     tenantId: input.tenantId,
     workspaceId: input.workspaceId,
     assistantId: input.assistant.id,
+    approvedMcpBindingId: input.mcpExecutionApproval?.assistantMcpBindingId,
   });
   const selectedVersion = input.assistant.versions.find((version) => version.id === input.assistantVersionId) ?? input.assistant.versions[0];
 
@@ -301,6 +304,7 @@ export async function buildRuntimeExecutionContext(input: BuildRuntimeContextInp
       input.runId,
       input.assistant.id,
       input.assistantVersionId,
+      input.userId,
       input.mcpExecutionApproval,
     ),
     conversationContext: input.conversationContext,

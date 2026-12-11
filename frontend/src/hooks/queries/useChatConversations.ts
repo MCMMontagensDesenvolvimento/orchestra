@@ -32,8 +32,8 @@ export const useCreateChatConversationMutation = () => {
 export const useSendChatMessageMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ conversationId, input }: { conversationId: string; input: string }) =>
-      chatService.sendMessage(conversationId, input),
+    mutationFn: ({ conversationId, input, mcpExecutionApprovalId }: { conversationId: string; input: string; mcpExecutionApprovalId?: string }) =>
+      mcpExecutionApprovalId ? chatService.sendMessage(conversationId, input, mcpExecutionApprovalId) : chatService.sendMessage(conversationId, input),
     onSuccess: (result: SendChatMessageResponse) => {
       queryClient.setQueryData(queryKeys.chat.conversation(result.conversation.id), result.conversation);
       void queryClient.invalidateQueries({ queryKey: queryKeys.chat.conversations(result.conversation.assistantId) });

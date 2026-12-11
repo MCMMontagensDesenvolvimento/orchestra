@@ -373,6 +373,7 @@ describe('agent run governance endpoints', () => {
       mcpBindings: [
         {
           id: '00000000-0000-0000-0000-000000000933',
+          isEnabled: true,
           mode: 'sandbox_only',
           tool: {
             id: '00000000-0000-0000-0000-000000000934',

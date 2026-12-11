@@ -1,3 +1,5 @@
+import { McpExecutionApprovalsControl } from '@/components/shared/McpExecutionApprovalsControl';
+import { canUseExecutionApproval, type ExecutionApproval } from '@/services/mcp-governance.service';
 import './chat-catalog.css';
 import './chat-conversation.css';
 import chatCatalogHeroArtwork from '@/assets/brand/orchestra-ai-hero.svg';
@@ -397,10 +399,12 @@ function AssistantRunChat({ assistantId }: { assistantId: string }) {
   const archiveConversationMutation = useArchiveChatConversationMutation();
 
   const [inputValue, setInputValue] = useState('');
+  const [selectedGrant, setSelectedGrant] = useState<{ approval: ExecutionApproval; conversationId: string } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historySearch, setHistorySearch] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  useEffect(() => { setSelectedGrant(null); }, [assistantId, selectedConversationId, activePublicationQuery.data?.assistantVersionId, session?.user.id]);
   const sending = useRef(false);
   const updatingHistory = useRef(false);
   const latestSearchParams = useRef(searchParams);
@@ -500,6 +504,12 @@ function AssistantRunChat({ assistantId }: { assistantId: string }) {
     const input = rawInput.trim();
 
     if (!input || !selectedConversationId || selectedConversationArchived || sendMessageMutation.isPending || sending.current) return;
+    const grant = !options?.retry && selectedGrant?.conversationId === selectedConversationId ? selectedGrant.approval : undefined;
+    if (grant && (!session?.permissions.includes('mcp.execution_approvals.read') || !canUseExecutionApproval(grant, assistant.id, activePublication?.assistantVersionId ?? '', session?.user.id ?? ''))) {
+      setSelectedGrant(null); setSendError('A autorização selecionada expirou ou deixou de corresponder à versão atual. Selecione novamente.'); return;
+    }
+    // Never carry a grant into retries or another message, even after a network error.
+    setSelectedGrant(null);
     sending.current = true;
     if (!options?.retry) setInputValue('');
     setSendError(null);
@@ -508,6 +518,7 @@ function AssistantRunChat({ assistantId }: { assistantId: string }) {
       await sendMessageMutation.mutateAsync({
         conversationId: selectedConversationId,
         input,
+        ...(grant ? { mcpExecutionApprovalId: grant.id } : {}),
       });
     } catch (error) {
       setSendError(apiErrorMessage(error));
@@ -522,6 +533,7 @@ function AssistantRunChat({ assistantId }: { assistantId: string }) {
   };
 
   const selectConversation = (conversationId: string | null) => {
+    setSelectedGrant(null);
     const next = new URLSearchParams(latestSearchParams.current);
     if (conversationId) {
       next.set('conversationId', conversationId);
@@ -658,6 +670,12 @@ function AssistantRunChat({ assistantId }: { assistantId: string }) {
           </ConversationMessages>
 
           <form onSubmit={submitMessage} className="chat-conversation__composer">
+            {selectedConversationId && !selectedConversationArchived && session?.permissions.includes('mcp.execution_approvals.read') && (
+              <div className="flex flex-wrap items-center gap-2 pb-2">
+                {!sendMessageMutation.isPending && <McpExecutionApprovalsControl key={`${assistant.id}:${selectedConversationId}:${activePublication?.assistantVersionId}`} assistantId={assistant.id} versionId={activePublication?.assistantVersionId ?? ''} userId={session.user.id} permissions={session.permissions} onSelect={approval => setSelectedGrant({ approval, conversationId: selectedConversationId })} />}
+                {selectedGrant?.conversationId === selectedConversationId && <><span className="text-xs text-muted-foreground">Autorização para a próxima mensagem: {selectedGrant.approval.tool?.name ?? 'MCP'}</span><Button type="button" variant="ghost" size="sm" onClick={() => setSelectedGrant(null)}>Remover seleção</Button></>}
+              </div>
+            )}
             <div className="chat-conversation__composer-row">
               <Textarea
                 value={inputValue}

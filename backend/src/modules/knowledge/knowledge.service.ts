@@ -820,7 +820,7 @@ async function resolveOfficialRagRetrieval(input: {
     if (!Array.isArray(queryEmbedding.vector) || queryEmbedding.vector.length !== dimension || !queryEmbedding.vector.every(Number.isFinite)) {
       throw new AppError(502, 'EMBEDDING_DIMENSION_MISMATCH', 'Embedding provider returned a vector with unexpected dimension.');
     }
-  } catch (error) {
+  } catch {
     if (retrievalConfig.mode === 'hybrid') return fallback('SEMANTIC_RETRIEVAL_FAILED');
     throw new AppError(503, 'RAG_EMBEDDING_FAILED', 'Falha governada ao gerar embedding para retrieval semantico.');
   }

@@ -105,7 +105,7 @@ export const chatService = {
     return conversation.messages ?? [];
   },
 
-  async sendMessage(conversationId: string, input: string): Promise<SendChatMessageResponse> {
+  async sendMessage(conversationId: string, input: string, mcpExecutionApprovalId?: string): Promise<SendChatMessageResponse> {
     if (env.useMocks) {
       const now = nowIso();
       const conversation = await this.getConversation(conversationId);
@@ -181,7 +181,7 @@ export const chatService = {
         run,
       });
     }
-    const response = await apiClient.post<ApiEnvelope<SendChatMessageResponse>>(endpoints.chat.send(conversationId), { input });
+    const response = await apiClient.post<ApiEnvelope<SendChatMessageResponse>>(endpoints.chat.send(conversationId), { input, ...(mcpExecutionApprovalId ? { mcpExecutionApprovalId } : {}) });
     return response.data.data;
   },
 

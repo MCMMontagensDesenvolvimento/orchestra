@@ -6,6 +6,7 @@ import { agentRunsRepository } from '../agent-runs/agent-runs.repository';
 import type { AgentRunEventInput } from '../agent-runs/agent-runs.types';
 import { mcpRepository } from '../mcp/mcp.repository';
 import { mcpExecutionApprovalService } from '../mcp/mcp-execution-approval.service';
+import { isMcpExecutionApprovalBinding } from '../mcp/mcp-execution-binding.policy';
 import { McpRemoteClient } from '../mcp/remote/mcp-remote.client';
 import { getMcpRemoteConfig } from '../mcp/remote/mcp-remote.config';
 import { createGovernedMcpRemoteTransport } from '../mcp/remote/mcp-remote-transport.factory';
@@ -339,15 +340,16 @@ function validateSchemaValue(value: unknown, schema: unknown, depth = 0): boolea
 function selectBinding(
   bindings: Awaited<ReturnType<typeof mcpRepository.listMatchingBindings>>,
   descriptor: AssistantRuntimeSpecV1['tools']['descriptors'][number],
-  mode: 'sandbox_only' | 'enabled_placeholder',
+  remote: boolean,
 ) {
   const bindingId = descriptor.metadata?.bindingId;
   if (!bindingId) return null;
   return bindings.find((binding) => (
     binding.id === bindingId
-    && binding.isEnabled
-    && binding.mode === mode
-    && (binding.mcpToolId === descriptor.toolId || binding.mcpToolId === null)
+    && (remote
+      ? isMcpExecutionApprovalBinding(binding, descriptor.toolId)
+      : binding.isEnabled && binding.mode === 'sandbox_only'
+        && (binding.mcpToolId === descriptor.toolId || binding.mcpToolId === null))
   )) ?? null;
 }
 
@@ -428,7 +430,7 @@ async function validateCurrentGovernance(
   );
   const remote = isRemoteServerType(tool.server.serverType);
   const readOnly = readOnlyMetadata(tool.metadata);
-  const binding = selectBinding(bindings, descriptor, remote ? 'enabled_placeholder' : 'sandbox_only');
+  const binding = selectBinding(bindings, descriptor, remote);
   const toolPolicy = tool.policies?.[0];
   if (
     !binding
@@ -520,6 +522,7 @@ async function recordSuccess(
   request: RuntimeToolGatewayRequest,
   context: GatewayRequestContext,
   governance: GovernanceSuccess,
+  descriptor: AssistantRuntimeSpecV1['tools']['descriptors'][number],
   startedAt: number,
   dependencies: Required<RuntimeToolGatewayDependencies>,
 ) {
@@ -542,7 +545,23 @@ async function recordSuccess(
       credentialsConfigured: Boolean(tool.server.secretRef),
       timeoutMs: Math.min(remoteConfig.defaultTimeoutMs, spec.policy.timeoutMs),
     }, remoteConfig);
-    if (requiresApprovalByPolicy) {
+    const beforeTransport = async () => {
+      // Egress resolution may take time. Reload the run and governance after it,
+      // then consume the grant at the last backend boundary before transport.
+      const run = await agentRunsRepository.findToolGatewayRun(spec.trace.runId, spec.tenant.id, workspaceId);
+      if (!run || run.status !== 'running' || run.mode !== 'published'
+        || run.requestedById !== spec.actor.userId
+        || run.assistantId !== spec.assistant.id
+        || run.assistantVersionId !== spec.assistant.versionId
+        || run.assistantPublicationId !== active.assistantPublicationId
+        || run.traceId !== spec.trace.traceId) {
+        throw new AppError(409, 'MCP_REMOTE_POLICY_BLOCKED', 'MCP run is no longer executable.');
+      }
+      const current = await validateCurrentGovernance(active, request, descriptor, context);
+      if ('reason' in current || sha256(current) !== sha256(governance)) {
+        throw new AppError(409, 'MCP_EXECUTION_APPROVAL_INVALID', 'MCP governance changed before transport.');
+      }
+      if (!requiresApprovalByPolicy) return;
       if (!spec.assistant.versionId) {
         throw new AppError(409, 'MCP_EXECUTION_APPROVAL_INVALID', 'MCP execution approval is invalid.');
       }
@@ -562,7 +581,7 @@ async function recordSuccess(
       if (!consumed) {
         throw new AppError(409, 'MCP_EXECUTION_APPROVAL_INVALID', 'MCP execution approval is invalid.');
       }
-    }
+    };
     const remoteResult = await client.executeTool({
       executionId: internalCallId,
       tenantId: spec.tenant.id,
@@ -605,7 +624,7 @@ async function recordSuccess(
         hash: sha256(request.arguments),
         value: request.arguments,
       },
-    });
+    }, beforeTransport);
     if (remoteResult.status !== 'completed' || !remoteResult.content) {
       throw new AppError(409, 'MCP_REMOTE_TRANSPORT_FAILED', 'MCP remote read-only execution did not complete.');
     }
@@ -676,12 +695,6 @@ async function recordSuccess(
     ],
   });
 
-  if (remote && requiresApprovalByPolicy) {
-    await Promise.allSettled([
-      mcpExecutionApprovalService.correlateConsumedToolCall(spec.trace.runId, internalCallId),
-    ]);
-  }
-
   active.executed = executed;
   await Promise.allSettled([recordAuditEvent({
     tenantId: spec.tenant.id,
@@ -748,6 +761,7 @@ async function executeActive(
     if (request.runtimeTraceId !== spec.trace.traceId || run.traceId !== spec.trace.traceId) return block('trace_mismatch');
     if (request.assistantId !== spec.assistant.id || run.assistantId !== spec.assistant.id) return block('assistant_mismatch');
     if (run.assistantVersionId !== (spec.assistant.versionId ?? null)) return block('assistant_mismatch');
+    if (run.requestedById !== spec.actor.userId) return block('assistant_mismatch');
     if (run.assistantPublicationId !== active.assistantPublicationId) return block('assistant_mismatch');
     if (run.mode === 'published' && !active.assistantPublicationId) return block('assistant_mismatch');
 
@@ -765,7 +779,7 @@ async function executeActive(
     }
 
     try {
-      const response = await recordSuccess(active, request, context, governance, startedAt, dependencies);
+      const response = await recordSuccess(active, request, context, governance, descriptor, startedAt, dependencies);
       active.calls.set(request.toolCallId, { requestHash, response });
       return response;
     } catch (error) {

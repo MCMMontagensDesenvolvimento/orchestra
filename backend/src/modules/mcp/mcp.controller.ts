@@ -90,6 +90,25 @@ export const mcpController = {
     return res.status(200).json({ data, requestId: req.requestId });
   },
 
+  async getServerGovernanceAssessment(req: Request, res: Response) {
+    const data = await mcpService.getServerGovernanceAssessment(
+      req.params.id,
+      req.user!,
+      requestContext(req),
+    );
+    return res.status(200).json({ data, requestId: req.requestId });
+  },
+
+  async classifyRemoteServer(req: Request, res: Response) {
+    const data = await mcpService.classifyRemoteServer(
+      req.params.id,
+      req.body,
+      req.user!,
+      requestContext(req),
+    );
+    return res.status(200).json({ data, requestId: req.requestId });
+  },
+
   async archiveServer(req: Request, res: Response) {
     const data = await mcpService.archiveServer(req.params.id, req.user!, requestContext(req));
     return res.status(200).json({ data, requestId: req.requestId });
@@ -117,6 +136,26 @@ export const mcpController = {
 
   async updateTool(req: Request, res: Response) {
     const data = await mcpService.updateTool(req.params.toolId, req.body, req.user!, requestContext(req));
+    return res.status(200).json({ data, requestId: req.requestId });
+  },
+
+  async getToolGovernanceAssessment(req: Request, res: Response) {
+    const data = await mcpService.getToolGovernanceAssessment(req.params.toolId, req.user!, requestContext(req));
+    return res.status(200).json({ data, requestId: req.requestId });
+  },
+
+  async grantToolEligibility(req: Request, res: Response) {
+    const data = await mcpService.grantToolEligibility(req.params.toolId, req.body, req.user!, requestContext(req));
+    return res.status(200).json({ data, requestId: req.requestId });
+  },
+
+  async revokeToolEligibility(req: Request, res: Response) {
+    const data = await mcpService.revokeRemoteGovernance('tool', req.params.toolId, req.body, req.user!, requestContext(req));
+    return res.status(200).json({ data, requestId: req.requestId });
+  },
+
+  async revokeServerClassification(req: Request, res: Response) {
+    const data = await mcpService.revokeRemoteGovernance('server', req.params.id, req.body, req.user!, requestContext(req));
     return res.status(200).json({ data, requestId: req.requestId });
   },
 

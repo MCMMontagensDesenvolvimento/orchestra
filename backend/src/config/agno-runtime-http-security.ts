@@ -32,7 +32,7 @@ export function normalizeAgnoRuntimeHttpSecurityKey(value: string | undefined): 
   if (
     candidate.length < 16
     || candidate.length > 512
-    || !/^[A-Za-z0-9._~+\/-]+=*$/.test(candidate)
+    || !/^[A-Za-z0-9._~+/-]+=*$/.test(candidate)
   ) {
     throw new Error('Agno runtime HTTP security key must be a valid bearer token between 16 and 512 characters.');
   }

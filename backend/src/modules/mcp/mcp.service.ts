@@ -16,6 +16,9 @@ import {
 import { mcpRepository } from './mcp.repository';
 import { McpRemoteClient } from './remote/mcp-remote.client';
 import { getMcpRemoteConfig } from './remote/mcp-remote.config';
+import { getCorporateReadonlyConfig } from './remote/corporate-readonly/corporate-readonly.config';
+import { assessCorporateReadonlyServer } from './remote/mcp-remote-server-assessment';
+import { assessCorporateReadonlyToolEligibility, toolEligibilityRevision } from './remote/mcp-remote-tool-eligibility';
 import { mcpRemoteDiscoveryService } from './remote/mcp-remote-discovery.service';
 import { mcpRemoteDiscoveryApprovalService } from './remote/mcp-remote-discovery-approval.service';
 import { mcpRemoteCatalogImportPlanService } from './remote/mcp-remote-catalog-import-plan.service';
@@ -39,9 +42,12 @@ import type {
   McpPromptCreateInput,
   McpResourceCreateInput,
   McpServerCreateInput,
+  McpServerGovernanceClassificationInput,
   McpServersQuery,
   McpServerUpdateInput,
   McpToolCreateInput,
+  McpToolGovernanceEligibilityInput,
+  McpGovernanceRevocationInput,
   McpToolUpdateInput,
 } from './mcp.schema';
 
@@ -135,6 +141,21 @@ async function recordDenied(user: AuthenticatedUser, context: RequestContext, wo
   });
 }
 
+async function requireMcpPolicyGovernance(
+  user: AuthenticatedUser,
+  context: RequestContext,
+  workspaceId: string,
+) {
+  if (user.permissions.includes('mcp.policies.manage')) return;
+
+  await recordDenied(user, context, workspaceId, 'mcp.policies.manage');
+  throw new AppError(
+    403,
+    'FORBIDDEN',
+    'A classificacao de governanca MCP exige permissao administrativa.',
+  );
+}
+
 async function assertWorkspace(user: AuthenticatedUser, workspaceId: string | undefined, context: RequestContext, policy: string) {
   if (workspaceId && userWorkspaceIds(user).includes(workspaceId)) return workspaceId;
   await recordDenied(user, context, workspaceId, policy);
@@ -154,7 +175,7 @@ type BindableMcpTool = NonNullable<
   Awaited<ReturnType<typeof mcpRepository.findTool>>
 >;
 
-function isClosedGovernedRemoteMaterializedTool(tool: BindableMcpTool) {
+function isGovernedRemoteMaterializedToolBindable(tool: BindableMcpTool) {
   const catalogEntry = tool.remoteCatalogEntry;
   const toolPolicy = tool.policies?.[0];
 
@@ -172,13 +193,15 @@ function isClosedGovernedRemoteMaterializedTool(tool: BindableMcpTool) {
       && catalogEntry.runtimeEnabled === false
       && catalogEntry.remoteExecutionEnabled === false
       && (tool.server.serverType === 'remote' || tool.server.serverType === 'external')
-      && tool.isEnabled === false
       && tool.requiresApproval === true
       && toolPolicy
-      && toolPolicy.allowRuntimeExecution === false
-      && toolPolicy.sandboxOnly === true
       && toolPolicy.requiresApproval === true
-      && toolPolicy.blockedByDefault === true
+      && (
+        (tool.isEnabled === false && toolPolicy.allowRuntimeExecution === false
+          && toolPolicy.sandboxOnly === true && toolPolicy.blockedByDefault === true)
+        || (tool.isEnabled === true && toolPolicy.allowRuntimeExecution === true
+          && toolPolicy.sandboxOnly === false && toolPolicy.blockedByDefault === false)
+      )
   );
 }
 
@@ -869,6 +892,24 @@ export const mcpService = {
 
   async createServer(input: McpServerCreateInput, user: AuthenticatedUser, context: RequestContext) {
     const workspaceId = await resolveWorkspace(user, input.workspaceId, context, 'createMcpServer');
+
+    // Catalog registration is not a governance decision.
+    // Non-default classification requires explicit policy authority.
+    if (input.trustLevel !== 'restricted' || input.riskLevel !== 'medium') {
+      await requireMcpPolicyGovernance(user, context, workspaceId);
+    }
+
+    if (
+      isRemoteMcpServerType(input.serverType)
+      && (input.trustLevel === 'trusted' || input.riskLevel === 'low')
+    ) {
+      throw new AppError(
+        409,
+        'MCP_GOVERNANCE_REVIEW_REQUIRED',
+        'Servidores remotos exigem classificacao administrativa separada.',
+      );
+    }
+
     const server = await mcpRepository.createServer({
       ...input,
       tenantId: user.tenant.id,
@@ -899,9 +940,88 @@ export const mcpService = {
   async updateServer(id: string, input: McpServerUpdateInput, user: AuthenticatedUser, context: RequestContext) {
     const current = await getServerOrThrow(id, user);
     assertLocalDemoCatalogMutable(current.metadata);
-    const server = await mcpRepository.updateServer(id, user.tenant.id, userWorkspaceIds(user), input);
+
+    const effectiveInput = { ...input };
+
+    if (!user.permissions.includes('mcp.policies.manage')) {
+      const changesClassification =
+        (input.trustLevel !== undefined && input.trustLevel !== current.trustLevel)
+        || (input.riskLevel !== undefined && input.riskLevel !== current.riskLevel)
+        || (input.serverType !== undefined && input.serverType !== current.serverType);
+
+      if (changesClassification) {
+        await requireMcpPolicyGovernance(user, context, current.workspaceId);
+      }
+
+      // Unchanged classification values must never be written back by a
+      // catalog editor using a stale form or concurrent request.
+      delete effectiveInput.trustLevel;
+      delete effectiveInput.riskLevel;
+      delete effectiveInput.serverType;
+    }
+
+    const targetType = effectiveInput.serverType ?? current.serverType;
+    const targetTrust = effectiveInput.trustLevel ?? current.trustLevel;
+    const targetRisk = effectiveInput.riskLevel ?? current.riskLevel;
+
+    const currentClassified =
+      isRemoteMcpServerType(current.serverType)
+      && (current.trustLevel === 'trusted' || current.riskLevel === 'low');
+
+    const targetClassified =
+      isRemoteMcpServerType(targetType)
+      && (targetTrust === 'trusted' || targetRisk === 'low');
+
+    const classificationChanged =
+      targetType !== current.serverType
+      || targetTrust !== current.trustLevel
+      || targetRisk !== current.riskLevel;
+
+    if (targetClassified && (!currentClassified || classificationChanged)) {
+      throw new AppError(
+        409,
+        'MCP_GOVERNANCE_REVIEW_REQUIRED',
+        'A promocao de servidores remotos exige avaliacao administrativa.',
+      );
+    }
+
+    const sensitiveConfigurationChanged =
+      targetType !== current.serverType
+      || (effectiveInput.baseUrl !== undefined && effectiveInput.baseUrl !== current.baseUrl)
+      || (effectiveInput.authType !== undefined && effectiveInput.authType !== current.authType)
+      || (effectiveInput.secretRef !== undefined && effectiveInput.secretRef !== current.secretRef)
+      || effectiveInput.metadata !== undefined
+      || (
+        effectiveInput.status === 'active'
+        && current.status !== 'active'
+      );
+
+    if (currentClassified && (sensitiveConfigurationChanged || classificationChanged)) {
+      throw new AppError(
+        409,
+        'MCP_GOVERNANCE_RECLASSIFICATION_REQUIRED',
+        'Revogue a classificacao antes de alterar a configuracao sensivel.',
+      );
+    }
+
+    if (Object.keys(effectiveInput).length === 0) {
+      return mapMcpServer(current);
+    }
+
+    const server = await mcpRepository.updateServer(
+      id,
+      user.tenant.id,
+      userWorkspaceIds(user),
+      effectiveInput,
+      current,
+    );
+
     if (!server) {
-      throw new AppError(404, 'MCP_SERVER_NOT_FOUND', 'MCP server nao encontrado.');
+      throw new AppError(
+        409,
+        'MCP_SERVER_REVISION_CONFLICT',
+        'O servidor foi alterado. Atualize os dados antes de continuar.',
+      );
     }
 
     await audit({
@@ -912,7 +1032,11 @@ export const mcpService = {
       entityId: server.id,
       workspaceId: current.workspaceId,
       metadata: {
-        changedFields: Object.keys(input),
+        changedFields: Object.keys(effectiveInput),
+        previousTrustLevel: current.trustLevel,
+        previousRiskLevel: current.riskLevel,
+        previousServerType: current.serverType,
+        serverType: server.serverType,
         status: server.status,
         trustLevel: server.trustLevel,
         riskLevel: server.riskLevel,
@@ -921,6 +1045,114 @@ export const mcpService = {
     });
 
     return mapMcpServer(server);
+  },
+
+  async getServerGovernanceAssessment(
+    id: string,
+    user: AuthenticatedUser,
+    context: RequestContext,
+  ) {
+    const current = await getServerOrThrow(id, user);
+    await requireMcpPolicyGovernance(user, context, current.workspaceId);
+
+    const assessment = assessCorporateReadonlyServer({
+      server: current,
+      remoteConfig: getMcpRemoteConfig(),
+      corporateConfig: getCorporateReadonlyConfig(),
+    });
+
+    return {
+      serverId: current.id,
+      expectedUpdatedAt: current.updatedAt.toISOString(),
+      trustLevel: current.trustLevel,
+      riskLevel: current.riskLevel,
+      ...assessment,
+    };
+  },
+
+  async classifyRemoteServer(
+    id: string,
+    input: McpServerGovernanceClassificationInput,
+    user: AuthenticatedUser,
+    context: RequestContext,
+  ) {
+    const current = await getServerOrThrow(id, user);
+    assertLocalDemoCatalogMutable(current.metadata);
+    await requireMcpPolicyGovernance(user, context, current.workspaceId);
+
+    if (current.updatedAt.toISOString() !== input.expectedUpdatedAt) {
+      throw new AppError(
+        409,
+        'MCP_SERVER_REVISION_CONFLICT',
+        'O servidor foi alterado. Realize uma nova avaliacao.',
+      );
+    }
+
+    if (current.trustLevel === 'trusted' && current.riskLevel === 'low') {
+      throw new AppError(
+        409,
+        'MCP_SERVER_ALREADY_CLASSIFIED',
+        'O servidor ja possui esta classificacao.',
+      );
+    }
+
+    const assessment = assessCorporateReadonlyServer({
+      server: current,
+      remoteConfig: getMcpRemoteConfig(),
+      corporateConfig: getCorporateReadonlyConfig(),
+    });
+
+    if (assessment.status !== 'candidate') {
+      throw new AppError(
+        409,
+        'MCP_SERVER_ASSESSMENT_BLOCKED',
+        'A avaliacao estrutural do servidor nao foi aprovada.',
+      );
+    }
+
+    // Store evidence of the justification without logging raw free text.
+    const reasonHash = createHash('sha256')
+      .update(input.reason)
+      .digest('hex');
+
+    const classified = await mcpRepository.classifyRemoteServer(
+      current,
+      user.tenant.id,
+      userWorkspaceIds(user),
+      {
+        tenantId: user.tenant.id,
+        workspaceId: current.workspaceId,
+        actorUserId: user.id,
+        action: 'mcp_server_governance_classified',
+        entity: 'mcp_server',
+        entityId: current.id,
+        requestId: context.requestId,
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+        metadata: {
+          reasonHash,
+          reasonLength: input.reason.length,
+          previousTrustLevel: current.trustLevel,
+          previousRiskLevel: current.riskLevel,
+          trustLevel: 'trusted',
+          riskLevel: 'low',
+          assessmentStatus: assessment.status,
+          dnsChecked: false,
+          transportChecked: false,
+          executionAuthorized: false,
+        },
+      },
+    );
+
+    if (!classified) {
+      throw new AppError(
+        409,
+        'MCP_SERVER_CLASSIFICATION_CONFLICT',
+        'Revisao divergente ou recursos MCP ainda abertos.',
+      );
+    }
+
+    return mapMcpServer(classified);
   },
 
   async archiveServer(id: string, user: AuthenticatedUser, context: RequestContext) {
@@ -1126,6 +1358,10 @@ export const mcpService = {
       throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada.');
     }
     assertLocalDemoCatalogMutable(current.metadata);
+    if (current.remoteCatalogEntry) {
+      throw new AppError(409, 'MCP_MATERIALIZED_TOOL_GOVERNANCE_REQUIRED',
+        'Ferramenta materializada exige operacao governada; o contrato nao pode ser alterado pelo cadastro comum.');
+    }
     if ((input.riskLevel === 'high' || input.riskLevel === 'critical') && input.requiresApproval === false) {
       throw new AppError(422, 'MCP_APPROVAL_REQUIRED', 'Tools high ou critical exigem approval.');
     }
@@ -1171,12 +1407,84 @@ export const mcpService = {
     return mapMcpTool(tool);
   },
 
+  async getToolGovernanceAssessment(toolId: string, user: AuthenticatedUser, context: RequestContext) {
+    const tool = await mcpRepository.findToolForEligibility(toolId, user.tenant.id, userWorkspaceIds(user));
+    if (!tool) throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada.');
+    await requireMcpPolicyGovernance(user, context, tool.workspaceId);
+    return {
+      toolId: tool.id,
+      serverId: tool.mcpServerId,
+      expectedRevision: toolEligibilityRevision(tool),
+      ...assessCorporateReadonlyToolEligibility(tool, {
+        remoteConfig: getMcpRemoteConfig(),
+        corporateConfig: getCorporateReadonlyConfig(),
+      }),
+    };
+  },
+
+  async grantToolEligibility(
+    toolId: string,
+    input: McpToolGovernanceEligibilityInput,
+    user: AuthenticatedUser,
+    context: RequestContext,
+  ) {
+    const current = await mcpRepository.findToolForEligibility(toolId, user.tenant.id, userWorkspaceIds(user));
+    if (!current) throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada.');
+    await requireMcpPolicyGovernance(user, context, current.workspaceId);
+    if (toolEligibilityRevision(current) !== input.expectedRevision) {
+      throw new AppError(409, 'MCP_TOOL_ELIGIBILITY_CONFLICT', 'A revisao mudou. Realize nova avaliacao.');
+    }
+    const result = await mcpRepository.grantToolEligibility({
+      toolId, tenantId: user.tenant.id, workspaceIds: userWorkspaceIds(user),
+      expectedRevision: input.expectedRevision,
+      config: { remoteConfig: getMcpRemoteConfig(), corporateConfig: getCorporateReadonlyConfig() },
+      actorUserId: user.id, requestId: context.requestId,
+      ipAddress: context.ipAddress, userAgent: context.userAgent,
+      reasonHash: createHash('sha256').update(input.reason).digest('hex'),
+      reasonLength: input.reason.length,
+    });
+    if (result.status === 'not_found') throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada.');
+    if (result.status === 'blocked') {
+      throw new AppError(409, 'MCP_TOOL_ELIGIBILITY_BLOCKED', 'A avaliacao de elegibilidade foi bloqueada.');
+    }
+    if (result.status === 'conflict') {
+      throw new AppError(409, 'MCP_TOOL_ELIGIBILITY_CONFLICT', 'A revisao mudou. Realize nova avaliacao.');
+    }
+    // Do not return raw server credentials or mutate bindings/catalog/grants.
+    return { tool: mapMcpTool(result.tool), requiresExecutionApproval: true, executionAuthorized: false };
+  },
+
+  async revokeRemoteGovernance(
+    target: 'server' | 'tool', id: string, input: McpGovernanceRevocationInput,
+    user: AuthenticatedUser, context: RequestContext,
+  ) {
+    const current = target === 'server'
+      ? await mcpRepository.findServer(id, user.tenant.id, userWorkspaceIds(user))
+      : await mcpRepository.findTool(id, user.tenant.id, userWorkspaceIds(user));
+    if (!current) throw new AppError(404, 'MCP_GOVERNANCE_TARGET_NOT_FOUND', 'Recurso MCP nao encontrado.');
+    assertLocalDemoCatalogMutable(current.metadata);
+    await requireMcpPolicyGovernance(user, context, current.workspaceId);
+    const result = await mcpRepository.revokeRemoteGovernance({
+      target, id, tenantId: user.tenant.id, workspaceIds: userWorkspaceIds(user),
+      actorUserId: user.id, requestId: context.requestId,
+      ipAddress: context.ipAddress, userAgent: context.userAgent,
+      reasonHash: createHash('sha256').update(input.reason).digest('hex'), reasonLength: input.reason.length,
+    });
+    if (result.status === 'not_found') throw new AppError(404, 'MCP_GOVERNANCE_TARGET_NOT_FOUND', 'Recurso MCP nao encontrado.');
+    if (result.status !== 'revoked') throw new AppError(409, 'MCP_GOVERNANCE_REVOCATION_BLOCKED', 'Revogacao bloqueada ou concorrente. Atualize e tente novamente.');
+    return result;
+  },
+
   async archiveTool(toolId: string, user: AuthenticatedUser, context: RequestContext) {
     const current = await mcpRepository.findTool(toolId, user.tenant.id, userWorkspaceIds(user));
     if (!current) {
       throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada.');
     }
     assertLocalDemoCatalogMutable(current.metadata);
+    if (current.remoteCatalogEntry) {
+      throw new AppError(409, 'MCP_MATERIALIZED_TOOL_GOVERNANCE_REQUIRED',
+        'Ferramenta materializada exige operacao governada; o contrato nao pode ser alterado pelo cadastro comum.');
+    }
     const tool = await mcpRepository.archiveTool(toolId, user.tenant.id, userWorkspaceIds(user));
     if (!tool) {
       throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada.');
@@ -1289,7 +1597,7 @@ export const mcpService = {
     if (input.mcpToolId && (!tool || tool.mcpServerId !== server.id)) {
       throw new AppError(404, 'MCP_TOOL_NOT_FOUND', 'MCP tool nao encontrada no server informado.');
     }
-    const governedRemoteMaterializedTool = tool ? isClosedGovernedRemoteMaterializedTool(tool) : false;
+    const governedRemoteMaterializedTool = tool ? isGovernedRemoteMaterializedToolBindable(tool) : false;
 
     if (tool?.deletedAt) {
       throw new AppError(
@@ -1299,7 +1607,7 @@ export const mcpService = {
       );
     }
 
-    if (tool && !tool.isEnabled && !governedRemoteMaterializedTool) {
+    if (tool && (!tool.isEnabled || tool.remoteCatalogEntry) && !governedRemoteMaterializedTool) {
       throw new AppError(
         409,
         'MCP_TOOL_NOT_BINDABLE',
@@ -1380,12 +1688,9 @@ export const mcpService = {
     }
     assertLocalDemoCatalogMutable(current.server?.metadata);
 
-    const governedRemoteMaterializedTool =
-      current.tool
-        ? isClosedGovernedRemoteMaterializedTool(
-            current.tool as BindableMcpTool,
-          )
-        : false;
+    // Presence of a materialized catalog relationship is sufficient to keep
+    // a binding closed, even if the tool has become eligible or inconsistent.
+    const governedRemoteMaterializedTool = Boolean(current.tool?.remoteCatalogEntry);
 
     if (governedRemoteMaterializedTool) {
       assertClosedGovernedRemoteBindingUpdate(input);

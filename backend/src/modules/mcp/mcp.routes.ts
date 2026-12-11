@@ -26,11 +26,14 @@ import {
   mcpRemoteImportApplySchema,
   mcpServerChildParamsSchema,
   mcpServerCreateSchema,
+  mcpServerGovernanceClassificationSchema,
   mcpServersQuerySchema,
   mcpServerUpdateSchema,
   mcpToolCallParamsSchema,
   mcpToolCallsQuerySchema,
   mcpToolCreateSchema,
+  mcpToolGovernanceEligibilitySchema,
+  mcpGovernanceRevocationSchema,
   mcpToolParamsSchema,
   mcpToolUpdateSchema,
 } from './mcp.schema';
@@ -135,6 +138,41 @@ export function createMcpRouter() {
     },
   );
 
+  router.get(
+    '/servers/:id/governance-assessment',
+    requireAuth,
+    requirePermission('mcp.read'),
+    requirePermission('mcp.policies.manage'),
+    validateParams(idParamsSchema),
+    (req, res, next) => {
+      void mcpController.getServerGovernanceAssessment(req, res).catch(next);
+    },
+  );
+
+  router.post(
+    '/servers/:id/governance-classification',
+    requireAuth,
+    requirePermission('mcp.update'),
+    requirePermission('mcp.policies.manage'),
+    validateParams(idParamsSchema),
+    validateBody(mcpServerGovernanceClassificationSchema),
+    (req, res, next) => {
+      void mcpController.classifyRemoteServer(req, res).catch(next);
+    },
+  );
+
+  router.post(
+    '/servers/:id/governance-revocation',
+    requireAuth,
+    requirePermission('mcp.update'),
+    requirePermission('mcp.policies.manage'),
+    validateParams(idParamsSchema),
+    validateBody(mcpGovernanceRevocationSchema),
+    (req, res, next) => {
+      void mcpController.revokeServerClassification(req, res).catch(next);
+    },
+  );
+
   router.patch(
     '/servers/:id',
     requireAuth,
@@ -165,6 +203,41 @@ export function createMcpRouter() {
       void mcpController.createTool(req, res).catch(next);
     },
   );
+  router.get(
+    '/tools/:toolId/governance-assessment',
+    requireAuth,
+    requirePermission('mcp.tools.read'),
+    requirePermission('mcp.policies.manage'),
+    validateParams(mcpToolParamsSchema),
+    (req, res, next) => {
+      void mcpController.getToolGovernanceAssessment(req, res).catch(next);
+    },
+  );
+
+  router.post(
+    '/tools/:toolId/governance-eligibility',
+    requireAuth,
+    requirePermission('mcp.tools.manage'),
+    requirePermission('mcp.policies.manage'),
+    validateParams(mcpToolParamsSchema),
+    validateBody(mcpToolGovernanceEligibilitySchema),
+    (req, res, next) => {
+      void mcpController.grantToolEligibility(req, res).catch(next);
+    },
+  );
+
+  router.post(
+    '/tools/:toolId/governance-revocation',
+    requireAuth,
+    requirePermission('mcp.tools.manage'),
+    requirePermission('mcp.policies.manage'),
+    validateParams(mcpToolParamsSchema),
+    validateBody(mcpGovernanceRevocationSchema),
+    (req, res, next) => {
+      void mcpController.revokeToolEligibility(req, res).catch(next);
+    },
+  );
+
   router.patch(
     '/tools/:toolId',
     requireAuth,

@@ -58,7 +58,7 @@ export const agentRunsRepository = {
     });
   },
 
-  async getRuntimeContextSummary(input: { tenantId: string; workspaceId: string; assistantId: string }) {
+  async getRuntimeContextSummary(input: { tenantId: string; workspaceId: string; assistantId: string; approvedMcpBindingId?: string }) {
     const knowledgeBindings = await prisma.assistantKnowledgeBinding.findMany({
       where: {
         tenantId: input.tenantId,
@@ -142,7 +142,15 @@ export const agentRunsRepository = {
           tenantId: input.tenantId,
           workspaceId: input.workspaceId,
           assistantId: input.assistantId,
-          isEnabled: true,
+          OR: [
+            { isEnabled: true },
+            ...(input.approvedMcpBindingId ? [{
+              id: input.approvedMcpBindingId,
+              isEnabled: false,
+              mode: 'disabled',
+              requiresApprovalOverride: true,
+            }] : []),
+          ],
         },
         include: {
           tool: {

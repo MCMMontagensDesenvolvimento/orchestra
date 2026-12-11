@@ -27,6 +27,7 @@ export const createChatConversationSchema = z.object({
 
 export const createChatMessageSchema = z.object({
   input: z.string().trim().min(1).max(2000),
+  mcpExecutionApprovalId: z.string().uuid().optional(),
 }).strict();
 
 export type ChatConversationsQuery = z.infer<typeof chatConversationsQuerySchema>;

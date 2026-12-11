@@ -182,6 +182,7 @@ export interface RuntimeMcpSummary {
 
 export interface RuntimeMcpExecutionApprovalGrant {
   status: 'claimed';
+  requestedById: string;
   tenantId: string;
   workspaceId: string;
   assistantId: string;

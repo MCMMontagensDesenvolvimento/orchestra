@@ -58,10 +58,14 @@ const mocks = vi.hoisted(() => {
     findServer: vi.fn(),
     createServer: vi.fn(),
     updateServer: vi.fn(),
+    classifyRemoteServer: vi.fn(),
     archiveServer: vi.fn(),
     restoreServer: vi.fn(),
     listTools: vi.fn(),
     findTool: vi.fn(),
+    findToolForEligibility: vi.fn(),
+    grantToolEligibility: vi.fn(),
+    revokeRemoteGovernance: vi.fn(),
     createTool: vi.fn(),
     updateTool: vi.fn(),
     archiveTool: vi.fn(),
@@ -94,6 +98,8 @@ const mocks = vi.hoisted(() => {
     knowledgeRepository,
     mcpRepository,
     embeddingsService,
+    assessCorporateReadonlyServer: vi.fn(),
+    assessCorporateReadonlyToolEligibility: vi.fn(),
     recordAuditEvent: vi.fn().mockResolvedValue(undefined),
   };
 });
@@ -104,6 +110,15 @@ vi.mock('../../src/modules/knowledge/knowledge.repository', () => ({
 
 vi.mock('../../src/modules/mcp/mcp.repository', () => ({
   mcpRepository: mocks.mcpRepository,
+}));
+
+vi.mock('../../src/modules/mcp/remote/mcp-remote-tool-eligibility', () => ({
+  assessCorporateReadonlyToolEligibility: mocks.assessCorporateReadonlyToolEligibility,
+  toolEligibilityRevision: () => 'a'.repeat(64),
+}));
+
+vi.mock('../../src/modules/mcp/remote/mcp-remote-server-assessment', () => ({
+  assessCorporateReadonlyServer: mocks.assessCorporateReadonlyServer,
 }));
 
 vi.mock('../../src/modules/audit/audit.service', () => ({
@@ -2324,6 +2339,350 @@ describe('knowledge and MCP catalog endpoints', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'mcp.tool.catalog.viewed' }));
   });
 
+  it('allows ordinary MCP registration with the closed default classification', async () => {
+    const catalogEditor = {
+      ...testUser,
+      permissions: ['mcp.create', 'mcp.update'],
+    };
+
+    await request(createApp())
+      .post('/api/v1/mcp/servers')
+      .set('Cookie', [sessionCookie(catalogEditor)])
+      .send({ name: 'Governed remote server' })
+      .expect(201);
+
+    expect(mocks.mcpRepository.createServer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        trustLevel: 'restricted',
+        riskLevel: 'medium',
+      }),
+    );
+  });
+
+  it.each([
+    { trustLevel: 'trusted' },
+    { riskLevel: 'low' },
+    { riskLevel: 'high' },
+  ])('rejects non-default MCP classification without policy authority: %j', async (classification) => {
+    const catalogEditor = {
+      ...testUser,
+      permissions: ['mcp.create', 'mcp.update'],
+    };
+
+    await request(createApp())
+      .post('/api/v1/mcp/servers')
+      .set('Cookie', [sessionCookie(catalogEditor)])
+      .send({
+        name: 'Unauthorized classification',
+        ...classification,
+      })
+      .expect(403);
+
+    expect(mocks.mcpRepository.createServer).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'permission_denied',
+        metadata: expect.objectContaining({
+          policy: 'mcp.policies.manage',
+        }),
+      }),
+    );
+  });
+
+  it('blocks direct remote promotion even for policy administrators', async () => {
+    await request(createApp())
+      .post('/api/v1/mcp/servers')
+      .set('Cookie', [sessionCookie()])
+      .send({
+        name: 'Direct remote promotion',
+        trustLevel: 'trusted',
+        riskLevel: 'low',
+      })
+      .expect(409);
+
+    expect(mocks.mcpRepository.createServer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { trustLevel: 'trusted' },
+    { riskLevel: 'low' },
+    { serverType: 'local' },
+  ])('rejects unauthorized MCP classification changes: %j', async (classification) => {
+    const catalogEditor = {
+      ...testUser,
+      permissions: ['mcp.update'],
+    };
+
+    await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie(catalogEditor)])
+      .send(classification)
+      .expect(403);
+
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'permission_denied',
+      }),
+    );
+  });
+
+  it('blocks converting a local MCP server to remote without policy authority', async () => {
+    mocks.mcpRepository.findServer.mockResolvedValueOnce(
+      mcpServerFixture({
+        serverType: 'local',
+        trustLevel: 'trusted',
+        riskLevel: 'low',
+      }),
+    );
+
+    const catalogEditor = {
+      ...testUser,
+      permissions: ['mcp.update'],
+    };
+
+    await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie(catalogEditor)])
+      .send({ serverType: 'remote' })
+      .expect(403);
+
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+  });
+
+  it('preserves ordinary MCP edits without writing unchanged classification fields', async () => {
+    const catalogEditor = {
+      ...testUser,
+      permissions: ['mcp.update'],
+    };
+
+    mocks.mcpRepository.updateServer.mockResolvedValueOnce(
+      mcpServerFixture({ name: 'Updated catalog name' }),
+    );
+
+    await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie(catalogEditor)])
+      .send({
+        name: 'Updated catalog name',
+        trustLevel: 'restricted',
+        riskLevel: 'medium',
+        serverType: 'remote',
+      })
+      .expect(200);
+
+    expect(mocks.mcpRepository.updateServer).toHaveBeenCalledWith(
+      mcpServerId,
+      tenantId,
+      [workspaceId],
+      { name: 'Updated catalog name' },
+      expect.objectContaining({ id: mcpServerId, updatedAt: now }),
+    );
+  });
+
+  it('does not persist a classification-only no-op from a catalog editor', async () => {
+    const catalogEditor = {
+      ...testUser,
+      permissions: ['mcp.update'],
+    };
+
+    await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie(catalogEditor)])
+      .send({
+        trustLevel: 'restricted',
+        riskLevel: 'medium',
+        serverType: 'remote',
+      })
+      .expect(200);
+
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+  });
+
+  it('blocks classification through the ordinary server PATCH', async () => {
+    await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie()])
+      .send({ trustLevel: 'trusted', riskLevel: 'low' })
+      .expect(409);
+
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+  });
+
+  it('preserves explicit local classification for authorized administrators', async () => {
+    mocks.mcpRepository.createServer.mockResolvedValueOnce(
+      mcpServerFixture({ serverType: 'local', trustLevel: 'trusted', riskLevel: 'low' }),
+    );
+
+    await request(createApp())
+      .post('/api/v1/mcp/servers')
+      .set('Cookie', [sessionCookie()])
+      .send({
+        name: 'Authorized local server',
+        serverType: 'local',
+        trustLevel: 'trusted',
+        riskLevel: 'low',
+      })
+      .expect(201);
+  });
+
+  it('returns a structural assessment without changing classification', async () => {
+    mocks.assessCorporateReadonlyServer.mockReturnValueOnce({
+      status: 'candidate',
+      eligibleForAdministrativeReview: true,
+      reasons: [],
+      dnsChecked: false,
+      transportChecked: false,
+    });
+
+    const response = await request(createApp())
+      .get(`/api/v1/mcp/servers/${mcpServerId}/governance-assessment`)
+      .set('Cookie', [sessionCookie()])
+      .expect(200);
+
+    expect(response.body.data).toMatchObject({
+      serverId: mcpServerId,
+      expectedUpdatedAt: now.toISOString(),
+      status: 'candidate',
+      trustLevel: 'restricted',
+      riskLevel: 'medium',
+    });
+    expect(mocks.mcpRepository.classifyRemoteServer).not.toHaveBeenCalled();
+  });
+
+  it('blocks governance assessment without policy authority', async () => {
+    await request(createApp())
+      .get(`/api/v1/mcp/servers/${mcpServerId}/governance-assessment`)
+      .set('Cookie', [sessionCookie({ ...testUser, permissions: ['mcp.read'] })])
+      .expect(403);
+    expect(mocks.assessCorporateReadonlyServer).not.toHaveBeenCalled();
+  });
+
+  it('blocks governance classification without policy authority', async () => {
+    await request(createApp())
+      .post(`/api/v1/mcp/servers/${mcpServerId}/governance-classification`)
+      .set('Cookie', [sessionCookie({ ...testUser, permissions: ['mcp.update'] })])
+      .send({ expectedUpdatedAt: now.toISOString(), confirmClassification: true, reason: 'Administrative review completed' })
+      .expect(403);
+    expect(mocks.mcpRepository.classifyRemoteServer).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit confirmation for classification', async () => {
+    await request(createApp())
+      .post(`/api/v1/mcp/servers/${mcpServerId}/governance-classification`)
+      .set('Cookie', [sessionCookie()])
+      .send({ expectedUpdatedAt: now.toISOString(), reason: 'Administrative review completed' })
+      .expect(422);
+    expect(mocks.mcpRepository.classifyRemoteServer).not.toHaveBeenCalled();
+  });
+
+  it('rejects an outdated governance assessment revision', async () => {
+    const response = await request(createApp())
+      .post(`/api/v1/mcp/servers/${mcpServerId}/governance-classification`)
+      .set('Cookie', [sessionCookie()])
+      .send({ expectedUpdatedAt: '2020-01-01T00:00:00.000Z', confirmClassification: true, reason: 'Administrative review completed' })
+      .expect(409);
+    expect(response.body.code).toBe('MCP_SERVER_REVISION_CONFLICT');
+    expect(mocks.mcpRepository.classifyRemoteServer).not.toHaveBeenCalled();
+  });
+
+  it('rejects classification when technical assessment is blocked', async () => {
+    mocks.assessCorporateReadonlyServer.mockReturnValueOnce({ status: 'blocked', reasons: ['corporate_origin_not_approved'] });
+    const response = await request(createApp())
+      .post(`/api/v1/mcp/servers/${mcpServerId}/governance-classification`)
+      .set('Cookie', [sessionCookie()])
+      .send({ expectedUpdatedAt: now.toISOString(), confirmClassification: true, reason: 'Administrative review completed' })
+      .expect(409);
+    expect(response.body.code).toBe('MCP_SERVER_ASSESSMENT_BLOCKED');
+    expect(mocks.mcpRepository.classifyRemoteServer).not.toHaveBeenCalled();
+  });
+
+  it('classifies a candidate through the dedicated administrative operation', async () => {
+    mocks.assessCorporateReadonlyServer.mockReturnValueOnce({ status: 'candidate', reasons: [] });
+    mocks.mcpRepository.classifyRemoteServer.mockResolvedValueOnce(
+      mcpServerFixture({ trustLevel: 'trusted', riskLevel: 'low' }),
+    );
+    const reason = 'Administrative review completed';
+    const response = await request(createApp())
+      .post(`/api/v1/mcp/servers/${mcpServerId}/governance-classification`)
+      .set('Cookie', [sessionCookie()])
+      .send({ expectedUpdatedAt: now.toISOString(), confirmClassification: true, reason })
+      .expect(200);
+    expect(response.body.data).toMatchObject({ trustLevel: 'trusted', riskLevel: 'low' });
+    expect(mocks.mcpRepository.classifyRemoteServer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: mcpServerId, updatedAt: now }),
+      tenantId,
+      [workspaceId],
+      expect.objectContaining({
+        action: 'mcp_server_governance_classified',
+        actorUserId: userId,
+        metadata: expect.objectContaining({
+          reasonHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+          reasonLength: reason.length,
+          executionAuthorized: false,
+        }),
+      }),
+    );
+    expect(JSON.stringify(mocks.mcpRepository.classifyRemoteServer.mock.calls)).not.toContain(reason);
+  });
+
+  it('fails closed if atomic classification cannot be persisted', async () => {
+    mocks.assessCorporateReadonlyServer.mockReturnValueOnce({ status: 'candidate', reasons: [] });
+    mocks.mcpRepository.classifyRemoteServer.mockResolvedValueOnce(null);
+    const response = await request(createApp())
+      .post(`/api/v1/mcp/servers/${mcpServerId}/governance-classification`)
+      .set('Cookie', [sessionCookie()])
+      .send({ expectedUpdatedAt: now.toISOString(), confirmClassification: true, reason: 'Administrative review completed' })
+      .expect(409);
+    expect(response.body.code).toBe('MCP_SERVER_CLASSIFICATION_CONFLICT');
+  });
+
+  it.each([
+    { baseUrl: 'https://changed.example.test' },
+    { authType: 'none' },
+    { secretRef: 'env://OTHER_TOKEN' },
+    { serverType: 'local' },
+    { metadata: { version: 'changed' } },
+  ])('blocks sensitive edits on a classified remote server: %j', async (payload) => {
+    mocks.mcpRepository.findServer.mockResolvedValueOnce(
+      mcpServerFixture({
+        trustLevel: 'trusted',
+        riskLevel: 'low',
+        authType: 'bearer',
+        secretRef: 'env://ORCHESTRA_CORPORATE_READONLY_STATUS_TOKEN',
+      }),
+    );
+    const response = await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie()])
+      .send(payload)
+      .expect(409);
+    expect(response.body.code).toBe('MCP_GOVERNANCE_RECLASSIFICATION_REQUIRED');
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+  });
+
+  it('blocks reactivation of a classified remote server through ordinary PATCH', async () => {
+    mocks.mcpRepository.findServer.mockResolvedValueOnce(
+      mcpServerFixture({ trustLevel: 'trusted', riskLevel: 'low', status: 'disabled' }),
+    );
+    await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie()])
+      .send({ status: 'active' })
+      .expect(409);
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+  });
+
+  it('rejects an ordinary server update when its revision conflicts', async () => {
+    mocks.mcpRepository.updateServer.mockResolvedValueOnce(null);
+    const response = await request(createApp())
+      .patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie()])
+      .send({ name: 'Conflicting update' })
+      .expect(409);
+    expect(response.body.code).toBe('MCP_SERVER_REVISION_CONFLICT');
+  });
+
   it('exposes a fail-closed local demo precheck and protects the seeded catalog', async () => {
     mocks.mcpRepository.findServer.mockResolvedValue(mcpServerFixture({
       id: mcpLocalDemoServerId,
@@ -2622,6 +2981,173 @@ describe('knowledge and MCP catalog endpoints', () => {
     }
 
     expect(mocks.mcpRepository.updateBinding).not.toHaveBeenCalled();
+  });
+
+  it('returns tool eligibility assessment with scoped read and no mutations', async () => {
+    mocks.mcpRepository.findToolForEligibility.mockResolvedValueOnce(governedRemoteMcpToolFixture());
+    mocks.assessCorporateReadonlyToolEligibility.mockReturnValueOnce({ status: 'candidate', executionAuthorized: false });
+    const response = await request(createApp())
+      .get(`/api/v1/mcp/tools/${mcpToolId}/governance-assessment`)
+      .set('Cookie', [sessionCookie()]).expect(200);
+    expect(response.body.data).toEqual({ toolId: mcpToolId, serverId: mcpServerId, expectedRevision: 'a'.repeat(64), status: 'candidate', executionAuthorized: false });
+    expect(mocks.mcpRepository.findToolForEligibility).toHaveBeenCalledWith(mcpToolId, tenantId, [workspaceId]);
+    expect(mocks.mcpRepository.updateTool).not.toHaveBeenCalled();
+    expect(mocks.mcpRepository.createMcpToolCallWithEvents).not.toHaveBeenCalled();
+  });
+
+  it('grants tool eligibility only through the administrative operation', async () => {
+    mocks.mcpRepository.findToolForEligibility.mockResolvedValueOnce(governedRemoteMcpToolFixture());
+    mocks.mcpRepository.grantToolEligibility.mockResolvedValueOnce({ status: 'granted',
+      tool: governedRemoteMcpToolFixture({ isEnabled: true,
+        policies: [{ ...mcpPolicyFixture(mcpToolId), allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false }] }) });
+    const reason = 'Administrative eligibility decision';
+    const response = await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-eligibility`)
+      .set('Cookie', [sessionCookie()]).send({ expectedRevision: 'a'.repeat(64), confirmEligibility: true, reason }).expect(200);
+    expect(response.body.data).toMatchObject({ tool: { isEnabled: true, requiresApproval: true,
+      policy: { allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false, requiresApproval: true } },
+      requiresExecutionApproval: true, executionAuthorized: false });
+    expect(mocks.mcpRepository.grantToolEligibility).toHaveBeenCalledWith(expect.objectContaining({
+      toolId: mcpToolId, tenantId, workspaceIds: [workspaceId], actorUserId: userId,
+      expectedRevision: 'a'.repeat(64), reasonHash: expect.stringMatching(/^[a-f0-9]{64}$/), reasonLength: reason.length,
+    }));
+    expect(JSON.stringify(mocks.mcpRepository.grantToolEligibility.mock.calls)).not.toContain(reason);
+    expect(mocks.mcpRepository.updateTool).not.toHaveBeenCalled();
+    expect(mocks.mcpRepository.updateBinding).not.toHaveBeenCalled();
+    expect(mocks.mcpRepository.createMcpToolCallWithEvents).not.toHaveBeenCalled();
+  });
+
+  it.each(['mcp.tools.manage', 'mcp.policies.manage'])('requires both tool and policy permissions: %j', async (permissions) => {
+    await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-eligibility`)
+      .set('Cookie', [sessionCookie({ ...testUser, permissions: [permissions] })])
+      .send({ expectedRevision: 'a'.repeat(64), confirmEligibility: true, reason: 'Administrative eligibility decision' }).expect(403);
+    expect(mocks.mcpRepository.grantToolEligibility).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit confirmation for tool eligibility', async () => {
+    await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-eligibility`)
+      .set('Cookie', [sessionCookie()]).send({ expectedRevision: 'a'.repeat(64), reason: 'Administrative eligibility decision' }).expect(422);
+    expect(mocks.mcpRepository.grantToolEligibility).not.toHaveBeenCalled();
+  });
+
+  it('rejects a stale eligibility revision before mutation', async () => {
+    mocks.mcpRepository.findToolForEligibility.mockResolvedValueOnce(governedRemoteMcpToolFixture());
+    const response = await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-eligibility`)
+      .set('Cookie', [sessionCookie()]).send({ expectedRevision: 'b'.repeat(64), confirmEligibility: true, reason: 'Administrative eligibility decision' }).expect(409);
+    expect(response.body.code).toBe('MCP_TOOL_ELIGIBILITY_CONFLICT');
+    expect(mocks.mcpRepository.grantToolEligibility).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['blocked', 'MCP_TOOL_ELIGIBILITY_BLOCKED'],
+    ['conflict', 'MCP_TOOL_ELIGIBILITY_CONFLICT'],
+  ])('fails closed when the eligibility transaction returns %s', async (status, code) => {
+    mocks.mcpRepository.findToolForEligibility.mockResolvedValueOnce(governedRemoteMcpToolFixture());
+    mocks.mcpRepository.grantToolEligibility.mockResolvedValueOnce({ status });
+    const response = await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-eligibility`)
+      .set('Cookie', [sessionCookie()]).send({ expectedRevision: 'a'.repeat(64), confirmEligibility: true, reason: 'Administrative eligibility decision' }).expect(409);
+    expect(response.body.code).toBe(code);
+    expect(mocks.mcpRepository.createMcpToolCallWithEvents).not.toHaveBeenCalled();
+  });
+
+  it('does not grant eligibility to an out-of-scope tool', async () => {
+    mocks.mcpRepository.findToolForEligibility.mockResolvedValueOnce(null);
+    await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-eligibility`)
+      .set('Cookie', [sessionCookie()]).send({ expectedRevision: 'a'.repeat(64), confirmEligibility: true, reason: 'Administrative eligibility decision' }).expect(404);
+    expect(mocks.mcpRepository.grantToolEligibility).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['tools', mcpToolId, 'tool'], ['servers', mcpServerId, 'server'],
+  ])('revokes %s through the administrative endpoint', async (resource, id, target) => {
+    if (target === 'tool') mocks.mcpRepository.findTool.mockResolvedValueOnce(governedRemoteMcpToolFixture());
+    mocks.mcpRepository.revokeRemoteGovernance.mockResolvedValueOnce({ status: 'revoked', executionAuthorized: false });
+    const reason = 'Administrative revocation decision';
+    const response = await request(createApp()).post(`/api/v1/mcp/${resource}/${id}/governance-revocation`)
+      .set('Cookie', [sessionCookie()]).send({ confirmRevocation: true, reason }).expect(200);
+    expect(response.body.data).toMatchObject({ status: 'revoked', executionAuthorized: false });
+    expect(mocks.mcpRepository.revokeRemoteGovernance).toHaveBeenCalledWith(expect.objectContaining({
+      target, id, tenantId, workspaceIds: [workspaceId], actorUserId: userId,
+      reasonHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+    }));
+    expect(JSON.stringify(mocks.mcpRepository.revokeRemoteGovernance.mock.calls)).not.toContain(reason);
+  });
+
+  it('blocks revocation without policy authority', async () => {
+    await request(createApp()).post(`/api/v1/mcp/tools/${mcpToolId}/governance-revocation`)
+      .set('Cookie', [sessionCookie({ ...testUser, permissions: ['mcp.tools.manage'] })])
+      .send({ confirmRevocation: true, reason: 'Administrative revocation' }).expect(403);
+    expect(mocks.mcpRepository.revokeRemoteGovernance).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit revocation confirmation', async () => {
+    await request(createApp()).post(`/api/v1/mcp/servers/${mcpServerId}/governance-revocation`)
+      .set('Cookie', [sessionCookie()]).send({ reason: 'Administrative revocation' }).expect(422);
+    expect(mocks.mcpRepository.revokeRemoteGovernance).not.toHaveBeenCalled();
+  });
+
+  it('rejects ordinary changes to a materialized contract', async () => {
+    mocks.mcpRepository.findTool.mockResolvedValueOnce(governedRemoteMcpToolFixture({ isEnabled: true }));
+    const response = await request(createApp()).patch(`/api/v1/mcp/tools/${mcpToolId}`)
+      .set('Cookie', [sessionCookie()]).send({ requiresApproval: false }).expect(409);
+    expect(response.body.code).toBe('MCP_MATERIALIZED_TOOL_GOVERNANCE_REQUIRED');
+    expect(mocks.mcpRepository.updateTool).not.toHaveBeenCalled();
+  });
+
+  it('rejects ordinary classification downgrade without transactional revocation', async () => {
+    mocks.mcpRepository.findServer.mockResolvedValueOnce(mcpServerFixture({ trustLevel: 'trusted', riskLevel: 'low' }));
+    const response = await request(createApp()).patch(`/api/v1/mcp/servers/${mcpServerId}`)
+      .set('Cookie', [sessionCookie()]).send({ trustLevel: 'restricted', riskLevel: 'medium' }).expect(409);
+    expect(response.body.code).toBe('MCP_GOVERNANCE_RECLASSIFICATION_REQUIRED');
+    expect(mocks.mcpRepository.updateServer).not.toHaveBeenCalled();
+  });
+
+  it('blocks tool eligibility assessment without policy authority', async () => {
+    await request(createApp()).get(`/api/v1/mcp/tools/${mcpToolId}/governance-assessment`)
+      .set('Cookie', [sessionCookie({ ...testUser, permissions: ['mcp.tools.read'] })]).expect(403);
+    expect(mocks.mcpRepository.findToolForEligibility).not.toHaveBeenCalled();
+  });
+
+  it('does not disclose an out-of-scope tool during eligibility assessment', async () => {
+    mocks.mcpRepository.findToolForEligibility.mockResolvedValueOnce(null);
+    await request(createApp()).get(`/api/v1/mcp/tools/${mcpToolId}/governance-assessment`)
+      .set('Cookie', [sessionCookie()]).expect(404);
+    expect(mocks.assessCorporateReadonlyToolEligibility).not.toHaveBeenCalled();
+  });
+
+  it('keeps eligible materialized tools restricted to closed bindings on creation', async () => {
+    mocks.mcpRepository.findTool.mockResolvedValueOnce(governedRemoteMcpToolFixture({
+      isEnabled: true,
+      policies: [{ ...mcpPolicyFixture(mcpToolId), allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false }],
+    }));
+    const response = await request(createApp()).post(`/api/v1/assistants/${assistantId}/mcp-bindings`)
+      .set('Cookie', [sessionCookie()]).send({ mcpServerId, mcpToolId, isEnabled: true,
+        mode: 'enabled_placeholder', requiresApprovalOverride: true }).expect(422);
+    expect(response.body.code).toBe('MCP_REMOTE_BINDING_GOVERNANCE_REQUIRED');
+    expect(mocks.mcpRepository.createBinding).not.toHaveBeenCalled();
+  });
+
+  it('blocks ordinary binding promotion even after a materialized tool becomes eligible', async () => {
+    mocks.mcpRepository.listBindings.mockResolvedValueOnce([governedRemoteMcpBindingFixture({
+      tool: governedRemoteMcpToolFixture({ isEnabled: true,
+        policies: [{ ...mcpPolicyFixture(mcpToolId), allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false }] }),
+    })]);
+    const response = await request(createApp()).patch(`/api/v1/assistants/${assistantId}/mcp-bindings/${mcpBindingId}`)
+      .set('Cookie', [sessionCookie()]).send({ isEnabled: true, mode: 'enabled_placeholder' }).expect(422);
+    expect(response.body.code).toBe('MCP_REMOTE_BINDING_GOVERNANCE_REQUIRED');
+    expect(mocks.mcpRepository.updateBinding).not.toHaveBeenCalled();
+  });
+
+  it('accepts a closed binding for an eligible materialized tool', async () => {
+    mocks.mcpRepository.findTool.mockResolvedValueOnce(governedRemoteMcpToolFixture({
+      isEnabled: true,
+      policies: [{ ...mcpPolicyFixture(mcpToolId), allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false }],
+    }));
+    mocks.mcpRepository.createBinding.mockResolvedValueOnce(governedRemoteMcpBindingFixture());
+    await request(createApp()).post(`/api/v1/assistants/${assistantId}/mcp-bindings`)
+      .set('Cookie', [sessionCookie()]).send({ mcpServerId, mcpToolId, isEnabled: false,
+        mode: 'disabled', requiresApprovalOverride: true }).expect(201);
+    expect(mocks.mcpRepository.createBinding).toHaveBeenCalledWith(expect.objectContaining({
+      isEnabled: false, mode: 'disabled', requiresApprovalOverride: true }));
   });
 
   it('keeps governed remote materialized tool blocked in MCP precheck with zero tool calls', async () => {

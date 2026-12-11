@@ -36,7 +36,6 @@ export interface McpExecutionApprovalClaimInput {
 }
 
 export interface McpExecutionApprovalGatewayInput extends McpExecutionApprovalScope {
-  actorUserId: string;
   context: McpExecutionApprovalRequestContext;
 }
 
@@ -352,6 +351,9 @@ export const mcpExecutionApprovalService = {
     approval = await expireAndAuditIfNeeded(approval, input.actorUserId, input.context);
     if (
       approval.status !== 'approved'
+      || approval.requestedById !== input.actorUserId
+      || !approval.expiresAt
+      || approval.expiresAt.getTime() <= Date.now()
       || approval.tenantId !== input.tenantId
       || approval.workspaceId !== input.workspaceId
       || approval.assistantId !== input.assistantId
@@ -360,6 +362,10 @@ export const mcpExecutionApprovalService = {
 
     const claimed = await mcpExecutionApprovalRepository.claim({
       approvalId: approval.id,
+      actorUserId: input.actorUserId,
+      // A later edit/removal must not turn a disabled binding into a reusable
+      // exception. It requires a new explicit request and approval.
+      bindingValidAt: approval.createdAt,
       tenantId: approval.tenantId,
       workspaceId: approval.workspaceId,
       assistantId: approval.assistantId,
@@ -388,12 +394,19 @@ export const mcpExecutionApprovalService = {
     });
     if (!approval) return null;
     const current = await expireAndAuditIfNeeded(approval, input.actorUserId, input.context);
-    return current.status === 'claimed' ? current : null;
+    return current.status === 'claimed'
+      && current.expiresAt && current.expiresAt.getTime() > Date.now()
+      && current.assistantMcpBinding.updatedAt <= current.createdAt
+      ? current : null;
   },
 
   async consumeForGateway(input: McpExecutionApprovalGatewayInput & { toolCallId: string }) {
+    const current = await this.validateClaimedForGateway(input);
+    if (!current) return null;
     const approval = await mcpExecutionApprovalRepository.consume({
       ...input,
+      approvalId: current.id,
+      bindingValidAt: current.createdAt,
       toolCallId: input.toolCallId,
       now: new Date(),
     });

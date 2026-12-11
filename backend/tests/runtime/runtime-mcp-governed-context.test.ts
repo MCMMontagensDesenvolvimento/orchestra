@@ -63,13 +63,14 @@ function binding(input: {
   remote?: boolean;
   readOnly?: boolean;
   runtimeAllowed?: boolean;
+  enabled?: boolean;
 }) {
   return {
     id: input.id,
     tenantId: 'tenant-1',
     workspaceId: 'workspace-1',
     mcpToolId: input.toolId,
-    isEnabled: true,
+    isEnabled: input.enabled ?? true,
     mode: input.mode ?? 'sandbox_only',
     requiresApprovalOverride: input.overrideRequiresApproval ?? null,
     tool: {
@@ -196,7 +197,7 @@ describe('governed MCP runtime context', () => {
     ]);
   });
 
-  it('admits a low-risk read-only remote tool only for its valid claimed run grant', async () => {
+  it.each([true, false])('builds a descriptor with a claimed grant when binding enabled=%s', async (enabled) => {
     mocks.getRuntimeContextSummary.mockResolvedValueOnce({
       knowledgeBindingsCount: 0,
       chunkCount: 0,
@@ -211,7 +212,8 @@ describe('governed MCP runtime context', () => {
         toolRequiresApproval: true,
         policyRequiresApproval: true,
         overrideRequiresApproval: true,
-        mode: 'enabled_placeholder',
+        enabled,
+        mode: enabled ? 'enabled_placeholder' : 'disabled',
         remote: true,
         readOnly: true,
         runtimeAllowed: true,
@@ -223,6 +225,7 @@ describe('governed MCP runtime context', () => {
       ...runtimeInput(),
       mcpExecutionApproval: {
         status: 'claimed',
+        requestedById: 'user-1',
         tenantId: 'tenant-1',
         workspaceId: 'workspace-1',
         assistantId: 'assistant-1',
@@ -261,6 +264,7 @@ describe('governed MCP runtime context', () => {
     });
     const grant = {
       status: 'claimed' as const,
+      requestedById: 'user-1',
       tenantId: 'tenant-1',
       workspaceId: 'workspace-1',
       assistantId: 'assistant-1',
@@ -327,6 +331,7 @@ describe('governed MCP runtime context', () => {
       executionMode: 'sandbox',
       mcpExecutionApproval: {
         status: 'claimed',
+        requestedById: 'user-1',
         tenantId: 'tenant-1',
         workspaceId: 'workspace-1',
         assistantId: 'assistant-1',

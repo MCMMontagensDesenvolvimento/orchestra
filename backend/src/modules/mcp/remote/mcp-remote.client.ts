@@ -217,7 +217,10 @@ export class McpRemoteClient {
     }
   }
 
-  async executeTool(spec: GovernedMcpToolExecutionSpec): Promise<GovernedMcpToolExecutionResult> {
+  async executeTool(
+    spec: GovernedMcpToolExecutionSpec,
+    beforeTransport?: () => Promise<void>,
+  ): Promise<GovernedMcpToolExecutionResult> {
     const startedAt = Date.now();
     let serializedInput: string | undefined;
     try {
@@ -258,6 +261,9 @@ export class McpRemoteClient {
     const { context, host } = await this.transportContext();
     const controller = new AbortController();
     let output;
+    // Backend callback only; never serialized into the runtime or MCP payload.
+    // Keep authorization failures outside transport error sanitization.
+    await beforeTransport?.();
     try {
       output = await withTimeout(
         this.transport.executeReadonlyTool({
