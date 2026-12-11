@@ -1347,7 +1347,7 @@ export const knowledgeService = {
 
     let parsed;
     try {
-      parsed = parseKnowledgeUpload(input);
+      parsed = await parseKnowledgeUpload(input);
     } catch (error) {
       const code = error instanceof AppError ? error.code : 'KNOWLEDGE_UPLOAD_PARSE_FAILED';
       await audit({
@@ -1388,7 +1388,7 @@ export const knowledgeService = {
         fileExtension: parsed.extension,
         fileSizeBytes: parsed.sizeBytes,
         size: formatKnowledgeUploadSize(parsed.sizeBytes),
-        uploadMode: 'memory_utf8_text',
+        uploadMode: ['txt', 'md', 'csv'].includes(parsed.extension) ? 'memory_utf8_text' : 'local_document_extraction',
         rawFilePersisted: false,
       },
     });

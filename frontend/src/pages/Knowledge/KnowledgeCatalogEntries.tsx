@@ -1,5 +1,6 @@
+import { OrchestraCatalogCard } from '@/components/shared/OrchestraCatalogCard';
 import { Link, useNavigate } from 'react-router-dom';
-import { Archive, Copy, EllipsisVertical, Eye, FileText, Loader2, Pencil, RefreshCw, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Archive, ArrowRight, Copy, EllipsisVertical, Eye, FileText, Loader2, Pencil, RefreshCw, RotateCcw, ShieldCheck } from 'lucide-react';
 import { moduleIcons } from '@/components/shared/module-icons';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -108,15 +109,15 @@ function KnowledgeActionsMenu({ base, actions }: KnowledgeCatalogEntryProps) {
 
 export function KnowledgeCatalogCard({ base, actions }: KnowledgeCatalogEntryProps) {
   return (
-    <article className="orchestra-card knowledge-catalog__card">
-      <div className="knowledge-catalog__card-heading">
-        <div className="knowledge-catalog__base-icon" aria-hidden="true"><KnowledgeIcon /></div>
-        <div className="min-w-0">
-          <h2 className="knowledge-catalog__base-name">
+    <OrchestraCatalogCard to={detailsRoute(base)} className="knowledge-catalog__card">
+      <div className="knowledge-catalog__card-heading orchestra-catalog-card__header">
+        <div className="knowledge-catalog__base-icon orchestra-catalog-card__icon" aria-hidden="true"><KnowledgeIcon /></div>
+        <div className="orchestra-catalog-card__content">
+          <h2 className="knowledge-catalog__base-name orchestra-catalog-card__title">
             <Link to={detailsRoute(base)} className="orchestra-card-title">{base.name}</Link>
           </h2>
-          <p className="knowledge-catalog__description">{base.description || 'Descrição não informada.'}</p>
-          <KnowledgeClassification classification={base.classification} />
+          <p className="knowledge-catalog__description orchestra-catalog-card__description line-clamp-3">{base.description || 'Descrição não informada.'}</p>
+          <div className="orchestra-catalog-card__badges"><KnowledgeClassification classification={base.classification} /></div>
         </div>
         <KnowledgeActionsMenu base={base} actions={actions} />
       </div>
@@ -151,7 +152,10 @@ export function KnowledgeCatalogCard({ base, actions }: KnowledgeCatalogEntryPro
           </div>
         )}
       </footer>
-    </article>
+      <Link to={detailsRoute(base)} aria-label={`Visualizar documentos de ${base.name}`} className="orchestra-catalog-card__action">
+        <FileText aria-hidden="true" />Visualizar documentos<ArrowRight aria-hidden="true" />
+      </Link>
+    </OrchestraCatalogCard>
   );
 }
 

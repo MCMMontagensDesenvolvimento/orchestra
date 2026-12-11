@@ -1,8 +1,10 @@
+import { OrchestraCatalogCard } from '@/components/shared/OrchestraCatalogCard';
+import { OrchestraAssistantIcon } from '@/components/shared/OrchestraAssistantIcon';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Archive, ArrowRight, BookOpen, Bot, Copy, EllipsisVertical, Eye, Laptop, Layers3,
-  MessageSquare, Pencil, Play, RotateCcw, Send, ShieldCheck, Undo2,
+  Archive, ArrowRight, Copy, EllipsisVertical, Eye,
+  MessageSquare, Pencil, Play, RotateCcw, Send, Undo2,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import {
@@ -14,17 +16,6 @@ export type AssistantCatalogMutation = 'publish' | 'unpublish' | 'archive' | 're
 
 export function CatalogStatus({ status }: { status: Assistant['status'] }) {
   return <StatusBadge status={status} className={status === 'draft' ? 'bg-muted text-foreground' : undefined} />;
-}
-
-function CatalogAssistantIcon({ assistant }: { assistant: Assistant }) {
-  const context = `${assistant.name} ${assistant.area}`.normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const Icon = /isolamento|seguranca|sst|compliance/.test(context) ? ShieldCheck
-    : /rag|conhecimento|document/.test(context) ? BookOpen
-      : /homolog|e2e|teste/.test(context) ? Layers3
-        : /corporate|readonly|mcp|integrac/.test(context) ? Laptop : Bot;
-
-  return <Icon className="size-6 sm:size-8" aria-hidden="true" />;
 }
 
 type AssistantCatalogCardProps = {
@@ -44,13 +35,13 @@ export function AssistantCatalogCard({ assistant, canEdit, canChat, menu }: Assi
       : { href: detailPath, label: 'Ver detalhes', name: `Ver detalhes de ${name}`, icon: Eye };
 
   return (
-    <article className="orchestra-card catalog-card flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-      <div className="grid flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 sm:gap-4">
-        <div className="grid size-11 shrink-0 place-items-center rounded-panel bg-primary-soft text-primary-ink sm:size-16">
-          <CatalogAssistantIcon assistant={assistant} />
+    <OrchestraCatalogCard to={detailPath} className="catalog-card orchestra-catalog-card--compact">
+      <div className="orchestra-catalog-card__header">
+        <div className="orchestra-catalog-card__icon">
+          <OrchestraAssistantIcon assistant={assistant} />
         </div>
-        <div className="flex h-full min-w-0 flex-col">
-          <h2 className="text-base leading-snug sm:text-xl">
+        <div className="orchestra-catalog-card__content">
+          <h2 className="orchestra-catalog-card__title">
             <Link
               to={detailPath}
               title={name}
@@ -59,11 +50,11 @@ export function AssistantCatalogCard({ assistant, canEdit, canChat, menu }: Assi
               {name}
             </Link>
           </h2>
-          <p className="mt-1 line-clamp-3 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere] sm:text-[0.9375rem]"
+          <p className="orchestra-catalog-card__description line-clamp-3"
             title={description || undefined}>
             {description || 'Descrição não informada.'}
           </p>
-          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2.5">
+          <div className="orchestra-catalog-card__badges">
             <CatalogStatus status={status} />
             {environment && (
               <span className="max-w-full break-words rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
@@ -77,13 +68,13 @@ export function AssistantCatalogCard({ assistant, canEdit, canChat, menu }: Assi
       <Link
         to={action.href}
         aria-label={action.name}
-        className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-xl bg-primary-soft px-3 py-2 text-center text-sm font-semibold text-primary-ink transition-colors hover:bg-primary/15 active:bg-primary/20 sm:text-base"
+        className="orchestra-catalog-card__action"
       >
         <action.icon className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
         {action.label}
         <ArrowRight className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
       </Link>
-    </article>
+    </OrchestraCatalogCard>
   );
 }
 

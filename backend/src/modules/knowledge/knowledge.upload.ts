@@ -1,7 +1,9 @@
 import { AppError } from '../../shared/errors/app-error';
-import { normalizeContentText } from './knowledge.chunking';
+import { localChunkingDefaults, normalizeContentText } from './knowledge.chunking';
+import { extractKnowledgeText } from './knowledge.extract';
 import {
   getKnowledgeUploadConfig,
+  supportedKnowledgeUploadExtensions,
   type KnowledgeUploadExtension,
 } from './knowledge.config';
 
@@ -9,6 +11,13 @@ const mimeTypesByExtension: Record<KnowledgeUploadExtension, ReadonlySet<string>
   txt: new Set(['text/plain']),
   md: new Set(['text/markdown', 'text/plain']),
   csv: new Set(['text/csv', 'application/csv', 'text/plain']),
+  pdf: new Set(['application/pdf', 'application/octet-stream']),
+  doc: new Set(['application/msword', 'application/octet-stream']),
+  docx: new Set(['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream']),
+  xls: new Set(['application/vnd.ms-excel', 'application/octet-stream']),
+  xlsx: new Set(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream']),
+  html: new Set(['text/html', 'application/xhtml+xml']),
+  htm: new Set(['text/html', 'application/xhtml+xml']),
 };
 
 export interface ParsedKnowledgeUpload {
@@ -40,7 +49,7 @@ function sanitizedFileName(value: string) {
 
 function fileExtension(fileName: string) {
   const extension = fileName.includes('.') ? fileName.split('.').pop()?.toLowerCase() : undefined;
-  if (!extension || !['txt', 'md', 'csv'].includes(extension)) {
+  if (!extension || !supportedKnowledgeUploadExtensions.some((supported) => supported === extension)) {
     throw new AppError(415, 'KNOWLEDGE_UPLOAD_FILE_TYPE_NOT_SUPPORTED', 'Tipo de arquivo nao suportado para upload de conhecimento.');
   }
   return extension as KnowledgeUploadExtension;
@@ -112,11 +121,11 @@ export function formatKnowledgeUploadSize(sizeBytes: number) {
   return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function parseKnowledgeUpload(input: {
+export async function parseKnowledgeUpload(input: {
   body: Buffer;
   fileName: string;
   contentType?: string;
-}): ParsedKnowledgeUpload {
+}): Promise<ParsedKnowledgeUpload> {
   const config = getKnowledgeUploadConfig();
   if (!Buffer.isBuffer(input.body) || input.body.length === 0) {
     throw new AppError(422, 'KNOWLEDGE_UPLOAD_EMPTY', 'O arquivo enviado esta vazio.');
@@ -136,8 +145,12 @@ export function parseKnowledgeUpload(input: {
     throw new AppError(415, 'KNOWLEDGE_UPLOAD_MIME_MISMATCH', 'MIME type incompativel com a extensao do arquivo.');
   }
 
-  const decoded = decodeUtf8(input.body);
+  const legacyText = extension === 'txt' || extension === 'md' || extension === 'csv';
+  const decoded = legacyText ? decodeUtf8(input.body) : await extractKnowledgeText(input.body, extension);
   const contentText = normalizeContentText(extension === 'csv' ? parseCsvRows(decoded) : decoded);
+  if (contentText.length > localChunkingDefaults.maxDocumentChars) {
+    throw new AppError(413, 'KNOWLEDGE_UPLOAD_EXTRACTION_LIMIT', 'Conteúdo excede o limite de indexação. Divida o documento em partes menores.');
+  }
   if (!contentText) {
     throw new AppError(422, 'KNOWLEDGE_UPLOAD_EMPTY', 'O arquivo enviado nao possui conteudo textual valido.');
   }
@@ -145,7 +158,7 @@ export function parseKnowledgeUpload(input: {
   return {
     fileName,
     extension,
-    mimeType,
+    mimeType: mimeType === 'application/octet-stream' ? Array.from(mimeTypesByExtension[extension])[0] : mimeType,
     sizeBytes: input.body.length,
     contentText,
   };

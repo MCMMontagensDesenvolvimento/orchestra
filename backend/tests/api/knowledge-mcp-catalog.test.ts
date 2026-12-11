@@ -1283,6 +1283,33 @@ describe('knowledge and MCP catalog endpoints', () => {
     expect(auditPayload).not.toContain('Conteudo operacional para RAG avancado');
   });
 
+  it('extracts uploaded HTML locally without persisting active content or logging document text', async () => {
+    const response = await request(createApp())
+      .post(`/api/v1/knowledge-bases/${knowledgeBaseId}/documents/upload`)
+      .set('Cookie', [sessionCookie()])
+      .set('X-File-Name', 'manual.html')
+      .set('Content-Type', 'text/html')
+      .send(Buffer.from('<h1>ORC-4821</h1><script>ACTIVE_CONTENT</script><p>Manual para RAG</p>'))
+      .expect(201);
+    expect(response.body.data).toBeDefined();
+    expect(mocks.knowledgeRepository.createDocument).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'manual.html', mimeType: 'text/html', contentText: 'ORC-4821\nManual para RAG',
+      metadata: expect.objectContaining({ uploadMode: 'local_document_extraction', rawFilePersisted: false }),
+    }));
+    expect(JSON.stringify(mocks.recordAuditEvent.mock.calls)).not.toMatch(/ORC-4821|ACTIVE_CONTENT|Manual para RAG/);
+  });
+
+  it('rejects malformed PDF before document creation', async () => {
+    await request(createApp())
+      .post(`/api/v1/knowledge-bases/${knowledgeBaseId}/documents/upload`)
+      .set('Cookie', [sessionCookie()])
+      .set('X-File-Name', 'invalid.pdf')
+      .set('Content-Type', 'application/pdf')
+      .send(Buffer.from('not-a-pdf'))
+      .expect(422);
+    expect(mocks.knowledgeRepository.createDocument).not.toHaveBeenCalled();
+  });
+
   it('uses KNOWLEDGE_MAX_UPLOAD_BYTES as the raw upload parser limit', async () => {
     env.KNOWLEDGE_MAX_UPLOAD_BYTES = 1024;
 

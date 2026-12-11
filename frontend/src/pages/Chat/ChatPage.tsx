@@ -1,3 +1,5 @@
+import { OrchestraCatalogCard } from '@/components/shared/OrchestraCatalogCard';
+import { OrchestraAssistantIcon } from '@/components/shared/OrchestraAssistantIcon';
 import { McpExecutionApprovalsControl } from '@/components/shared/McpExecutionApprovalsControl';
 import { canUseExecutionApproval, type ExecutionApproval } from '@/services/mcp-governance.service';
 import './chat-catalog.css';
@@ -292,33 +294,33 @@ function ChatAssistantCatalog() {
                     {availableAssistants.length === 0 ? 'Nenhum assistente disponível para conversar no momento.' : 'Nenhum assistente encontrado para essa busca.'}
                   </div>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="orchestra-catalog-grid">
                     {filteredAssistants.map((assistant) => (
-                      <article key={assistant.id} className="flex min-h-[190px] flex-col rounded-xl border bg-card p-4 shadow-sm transition-all hover:border-primary/25 hover:shadow-md">
-                        <div className="flex min-w-0 items-start gap-3">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <Bot className="h-5 w-5" aria-hidden="true" />
+                      <OrchestraCatalogCard key={assistant.id} to={canStartChat ? chatRoute(assistant.id) : undefined} className="orchestra-catalog-card--compact">
+                        <div className="orchestra-catalog-card__header">
+                          <div className="orchestra-catalog-card__icon">
+                            <OrchestraAssistantIcon assistant={assistant} />
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <h2 className="line-clamp-2 text-sm font-semibold leading-snug" title={assistant.name}>{assistant.name}</h2>
+                          <div className="orchestra-catalog-card__content">
+                            <h2 className="orchestra-catalog-card__title line-clamp-2" title={assistant.name}>{assistant.name}</h2>
+                            <p className="orchestra-catalog-card__description line-clamp-3" title={assistant.description || undefined}>
+                              {assistant.description || 'Sem descrição cadastrada.'}
+                            </p>
+                            <div className="orchestra-catalog-card__badges">
+                              <StatusBadge status={assistant.status} />
+                              {assistant.model && <Badge variant="secondary" className="max-w-[10rem] truncate text-xs">{assistant.model}</Badge>}
+                            </div>
                           </div>
-                        </div>
-                        <p className="mt-2 line-clamp-3 min-h-10 text-xs leading-relaxed text-muted-foreground">
-                          {assistant.description || 'Sem descrição cadastrada.'}
-                        </p>
-                        <div className="mt-auto flex flex-wrap items-center gap-2 py-2">
-                          <StatusBadge status={assistant.status} />
-                          {assistant.model && <Badge variant="secondary" className="max-w-[10rem] truncate text-[10px]">{assistant.model}</Badge>}
                         </div>
                         {canStartChat ? (
-                          <Link to={chatRoute(assistant.id)} className="flex min-h-9 items-center justify-center gap-2 rounded-lg bg-primary/[0.09] px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/[0.16]">
+                          <Link to={chatRoute(assistant.id)} className="orchestra-catalog-card__action">
                             <MessageSquare className="chat-catalog-action-icon" aria-hidden="true" />
                             Iniciar conversa <ArrowRight className="h-4 w-4" aria-hidden="true" />
                           </Link>
                         ) : (
                           <p className="rounded-lg bg-muted px-3 py-2 text-center text-xs text-muted-foreground">Sem permissão para iniciar conversas</p>
                         )}
-                      </article>
+                      </OrchestraCatalogCard>
                     ))}
                   </div>
                 )}

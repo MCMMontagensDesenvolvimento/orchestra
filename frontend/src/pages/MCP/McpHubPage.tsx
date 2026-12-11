@@ -1,3 +1,4 @@
+import { OrchestraCatalogCard } from '@/components/shared/OrchestraCatalogCard';
 /* ORCHESTRA IA - Etapa 08.3.3 */
 import './mcp-dialogs.css';
 import { OrchestraDialog, OrchestraDialogHeader, OrchestraDialogBody, OrchestraDialogFooter, OrchestraConfirmDialog } from '@/components/shared/OrchestraDialog';
@@ -9,7 +10,7 @@ import mcpHubHeroArtwork from '@/assets/brand/orchestra-ai-hero.svg';
 import { OrchestraPageBanner } from '@/components/shared/OrchestraPageBanner';
 import { FilterTabs } from '@/components/shared/FilterTabs';
 import { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shared/AppShell';
 import { moduleIcons } from '@/components/shared/module-icons';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -35,7 +36,7 @@ import {
 import { QueryState, ListLoading } from '@/components/shared/QueryState';
 import { useAssistants } from '@/hooks/queries/useAssistants';
 import {
-  Plus, Server, Wrench, Shield, Search, MoreHorizontal, Eye, Pencil, Trash2,
+  Plus, Server, Wrench, Shield, Search, MoreHorizontal, Eye, Pencil, Trash2, ArrowRight,
   Copy, Filter, X, AlertTriangle, Link2, LayoutGrid, List, Power, PowerOff,
   Globe, Settings, Key, Lock
 } from 'lucide-react';
@@ -452,7 +453,7 @@ export default function McpHubPage() {
   const ActionMenu = ({ server }: { server: McpServer }) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild onClick={e => e.stopPropagation()}>
-        <Button variant="ghost" size="icon" className="h-7 w-7"><MoreHorizontal className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Ações de ${server.name}`}><MoreHorizontal className="h-4 w-4 rotate-90" aria-hidden="true" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
         <DropdownMenuItem onClick={() => navigate(`/mcp/${server.id}`)}><Eye className="h-4 w-4 mr-2" />Detalhes</DropdownMenuItem>
@@ -647,24 +648,22 @@ export default function McpHubPage() {
             </Table>
           </div>
         ) : (
-          <div className="mcp-hub-cards">
+          <div className="mcp-hub-cards orchestra-catalog-grid">
             {filtered.map(server => (
-              <div key={server.id} className="mcp-hub-card cursor-pointer group" onClick={() => navigate(`/mcp/${server.id}`)}>
-                <div className="mcp-hub-card-header">
-                  <div className="mcp-hub-card-identity">
-                    <div className="mcp-hub-card-icon"><Server className="h-5 w-5" /></div>
-                    <div>
-                      <h3 className="font-semibold group-hover:text-primary transition-colors">{server.name}</h3>
-                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${riskColors[server.riskLevel]}`}>Risco {riskLevelLabel(server.riskLevel)}</span>
-                      {isGovernedLocalDemo(server) && <div className="mt-1 flex flex-wrap gap-1"><Badge variant="secondary" className="text-[9px]">Local</Badge><Badge variant="secondary" className="text-[9px]">Demo</Badge><Badge variant="outline" className="text-[9px]">Somente leitura</Badge></div>}
+              <OrchestraCatalogCard key={server.id} to={`/mcp/${server.id}`} className="mcp-hub-card group">
+                <div className="orchestra-catalog-card__header">
+                  <div className="orchestra-catalog-card__icon"><Server aria-hidden="true" /></div>
+                  <div className="orchestra-catalog-card__content">
+                    <h3 className="orchestra-catalog-card__title">{server.name}</h3>
+                    <p className="orchestra-catalog-card__description line-clamp-3">{server.description || 'Descrição não informada.'}</p>
+                    <div className="orchestra-catalog-card__badges">
+                      <StatusBadge status={server.status} />
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${riskColors[server.riskLevel]}`}>Risco {riskLevelLabel(server.riskLevel)}</span>
+                      {isGovernedLocalDemo(server) && <><Badge variant="secondary">Local</Badge><Badge variant="secondary">Demo</Badge><Badge variant="outline">Somente leitura</Badge></>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <StatusBadge status={server.status} />
-                    <ActionMenu server={server} />
-                  </div>
+                  <ActionMenu server={server} />
                 </div>
-                <p className="mcp-hub-card-description line-clamp-2">{server.description}</p>
                 <div className="mcp-hub-card-metadata">
                   <span>{authTypeLabel(server.authType)}</span><span>·</span><span>v{server.version}</span><span>·</span><span>{server.owner}</span>
                 </div>
@@ -673,7 +672,10 @@ export default function McpHubPage() {
                   <div><p className="text-lg font-bold">{server.resourceCount}</p><p className="text-[10px] text-muted-foreground">Recursos</p></div>
                   <div><p className="text-lg font-bold">{server.bindings}</p><p className="text-[10px] text-muted-foreground">Vínculos</p></div>
                 </div>
-              </div>
+                <Link to={`/mcp/${server.id}`} aria-label={`Ver detalhes de ${server.name}`} className="orchestra-catalog-card__action">
+                  <Eye aria-hidden="true" />Ver detalhes<ArrowRight aria-hidden="true" />
+                </Link>
+              </OrchestraCatalogCard>
             ))}
           </div>
         )}
