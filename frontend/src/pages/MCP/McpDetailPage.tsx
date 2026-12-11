@@ -1,3 +1,4 @@
+import { McpGovernanceControl } from '@/components/shared/McpGovernanceControl';
 /* ORCHESTRA IA - Etapa 08.3.3 */
 import './mcp-dialogs.css';
 import { OrchestraDialog, OrchestraDialogHeader, OrchestraDialogBody, OrchestraDialogFooter } from '@/components/shared/OrchestraDialog';
@@ -628,7 +629,7 @@ export default function McpDetailPage() {
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">{isLocalDemo
               ? 'Este catálogo é local, determinístico e imutável na interface. A pré-checagem valida disponibilidade e políticas sem executar ferramenta, abrir rede, chamar provedor, gerar embeddings ou iniciar Chat/AgentRun.'
-              : 'O MCP remoto permanece governado e somente leitura. Execução remota e ferramentas de escrita continuam bloqueadas. Aprovação humana e materialização governada do catálogo são separadas da autorização de execução.'}</p>
+              : 'O MCP remoto permanece governado e somente leitura. Ferramentas de escrita continuam bloqueadas. Classificação, elegibilidade e autorização individual são decisões separadas.'}</p>
             {isLocalDemo && (
               <Button variant="outline" size="sm" disabled={remoteCheckPending !== null} onClick={() => { void checkLocalDemo(); }}>
                 {remoteCheckPending === 'local_precheck' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Shield className="mr-1 h-3.5 w-3.5" />}
@@ -1136,6 +1137,12 @@ export default function McpDetailPage() {
           </div>
         )}
 
+        {isRemoteServer && currentSession?.permissions.includes('mcp.policies.manage') && currentSession.permissions.includes('mcp.read') && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
+            <div><p className="text-sm font-medium">Classificação administrativa</p><p className="text-xs text-muted-foreground">A elegibilidade não substitui a autorização individual.</p></div>
+            <McpGovernanceControl key={server.id} target="server" id={server.id} label={server.name} canWrite={currentSession.permissions.includes('mcp.update')} onChanged={() => { void serverQuery.refetch(); void toolsQuery.refetch(); }} />
+          </div>
+        )}
         {/* KPIs */}
         <div className="mcp-detail-kpis">
           {[
@@ -1202,6 +1209,7 @@ export default function McpDetailPage() {
                           <div>
                             <p className="font-mono text-xs font-semibold">{tool.name}</p>
                             <p className="text-xs text-muted-foreground mt-0.5">{tool.description}</p>
+                            {isRemoteServer && tool.name === 'corporate.status.read' && currentSession?.permissions.includes('mcp.policies.manage') && currentSession.permissions.includes('mcp.tools.read') && <div className="mt-2 space-y-1"><p className="text-xs">{tool.isEnabled && tool.policy?.allowRuntimeExecution ? 'Elegível · aprovação individual obrigatória' : 'Execução fechada'}</p><McpGovernanceControl key={tool.id} target="tool" id={tool.id} label={tool.name} canWrite={currentSession.permissions.includes('mcp.tools.manage')} onChanged={() => { void toolsQuery.refetch(); void serverQuery.refetch(); }} /></div>}
                             {isLocalDemo && <div className="mt-1 flex flex-wrap gap-1"><Badge variant="secondary" className="text-[9px]">Demo</Badge><Badge variant="outline" className="text-[9px]">Stub local</Badge><Badge variant="outline" className="text-[9px]">Somente leitura</Badge></div>}
                           </div>
                         </TableCell>

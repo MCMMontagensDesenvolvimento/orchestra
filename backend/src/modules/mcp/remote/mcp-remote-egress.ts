@@ -136,12 +136,12 @@ export interface McpRemoteEgressTarget {
   origin: string;
 }
 
-export async function validateMcpRemoteEgress(
+// Structural validation only. This does not resolve DNS or open a connection.
+export function validateMcpRemoteEgressOrigin(
   rawUrl: string,
   allowlist: string,
-  resolver: McpRemoteHostResolver = resolveMcpRemoteHost,
   policy: McpRemoteEgressPolicy = {},
-): Promise<McpRemoteEgressTarget> {
+): McpRemoteEgressTarget & { isControlledLocalDemo: boolean } {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl);
@@ -172,12 +172,33 @@ export async function validateMcpRemoteEgress(
     blocked('MCP remote destination is not allowlisted.');
   }
 
+  return {
+    protocol: parsed.protocol as 'https:' | 'http:',
+    host,
+    port,
+    origin,
+    isControlledLocalDemo,
+  };
+}
+
+export async function validateMcpRemoteEgress(
+  rawUrl: string,
+  allowlist: string,
+  resolver: McpRemoteHostResolver = resolveMcpRemoteHost,
+  policy: McpRemoteEgressPolicy = {},
+): Promise<McpRemoteEgressTarget> {
+  const { isControlledLocalDemo, ...target } =
+    validateMcpRemoteEgressOrigin(rawUrl, allowlist, policy);
+
   if (!isControlledLocalDemo) {
-    const addresses = isIP(host) ? [host] : await resolver(host).catch(() => []);
+    const addresses = isIP(target.host)
+      ? [target.host]
+      : await resolver(target.host).catch(() => []);
+
     if (addresses.length === 0 || addresses.some(isBlockedMcpRemoteAddress)) {
       blocked('MCP remote destination resolved to a blocked address.');
     }
   }
 
-  return { protocol: parsed.protocol as 'https:' | 'http:', host, port, origin };
+  return target;
 }

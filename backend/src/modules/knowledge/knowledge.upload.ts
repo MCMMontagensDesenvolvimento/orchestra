@@ -26,7 +26,12 @@ function sanitizedFileName(value: string) {
   } catch {
     // Invalid percent encoding is handled by the regular filename validation below.
   }
-  const name = decoded.trim().replace(/[\\/]/g, '_').replace(/[\u0000-\u001f\u007f]/g, '');
+  const name = Array.from(decoded.trim().replace(/[\\/]/g, '_'))
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code > 31 && code !== 127;
+    })
+    .join('');
   if (!name || name.length > 240 || name === '.' || name === '..') {
     throw new AppError(422, 'KNOWLEDGE_UPLOAD_INVALID_FILENAME', 'Nome de arquivo invalido para upload de conhecimento.');
   }

@@ -219,7 +219,7 @@ describe('MCP remote read-only client', () => {
         return;
       }
       if (request.method === 'POST' && request.url === '/v1/tools/call') {
-        for await (const _chunk of request) { /* consume the governed request without logging it */ }
+        for await (const chunk of request) { void chunk; /* consume the governed request without logging it */ }
         send({ status: 'completed', content: '{"matches":[]}', simulated: false });
         return;
       }

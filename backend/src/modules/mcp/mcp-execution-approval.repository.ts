@@ -1,6 +1,7 @@
 import { Prisma, type McpExecutionApprovalStatus } from '@prisma/client';
 import { prisma } from '../../infrastructure/prisma/prisma.service';
 import { paginationOffset } from '../../shared/validation/pagination';
+import { mcpExecutionApprovalBindingStates } from './mcp-execution-binding.policy';
 import type {
   McpExecutionApprovalsQuery,
   McpExecutionApprovalStatus as ApprovalStatus,
@@ -17,6 +18,7 @@ export const mcpExecutionApprovalInclude = {
       isEnabled: true,
       mode: true,
       requiresApprovalOverride: true,
+      updatedAt: true,
     },
   },
 } satisfies Prisma.McpExecutionApprovalInclude;
@@ -26,6 +28,7 @@ export type McpExecutionApprovalWithRelations = Prisma.McpExecutionApprovalGetPa
 }>;
 
 export interface McpExecutionApprovalScope {
+  actorUserId: string;
   tenantId: string;
   workspaceId: string;
   assistantId: string;
@@ -213,10 +216,11 @@ export const mcpExecutionApprovalRepository = {
     return expired;
   },
 
-  async claim(input: McpExecutionApprovalScope & { approvalId: string; now: Date }) {
+  async claim(input: McpExecutionApprovalScope & { approvalId: string; bindingValidAt: Date; now: Date }) {
     const updated = await prisma.mcpExecutionApproval.updateMany({
       where: {
         id: input.approvalId,
+        requestedById: input.actorUserId,
         tenantId: input.tenantId,
         workspaceId: input.workspaceId,
         assistantId: input.assistantId,
@@ -243,6 +247,8 @@ export const mcpExecutionApprovalRepository = {
             isEnabled: true,
             deletedAt: null,
             metadata: { path: ['readOnly'], equals: true },
+            updatedAt: { lte: input.bindingValidAt },
+            policies: { some: { allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false, updatedAt: { lte: input.bindingValidAt } } },
           },
         },
         server: {
@@ -251,6 +257,7 @@ export const mcpExecutionApprovalRepository = {
             tenantId: input.tenantId,
             workspaceId: input.workspaceId,
             serverType: { in: ['remote', 'external'] },
+            updatedAt: { lte: input.bindingValidAt },
             status: 'active',
             trustLevel: 'trusted',
             riskLevel: 'low',
@@ -265,8 +272,8 @@ export const mcpExecutionApprovalRepository = {
             assistantId: input.assistantId,
             mcpServerId: input.mcpServerId,
             mcpToolId: input.mcpToolId,
-            isEnabled: true,
-            mode: 'enabled_placeholder',
+            OR: mcpExecutionApprovalBindingStates,
+            updatedAt: { lte: input.bindingValidAt },
           },
         },
       },
@@ -286,6 +293,7 @@ export const mcpExecutionApprovalRepository = {
   findClaimedForGateway(input: McpExecutionApprovalScope & { now: Date }) {
     return prisma.mcpExecutionApproval.findFirst({
       where: {
+        requestedById: input.actorUserId,
         tenantId: input.tenantId,
         workspaceId: input.workspaceId,
         assistantId: input.assistantId,
@@ -301,9 +309,11 @@ export const mcpExecutionApprovalRepository = {
     });
   },
 
-  async consume(input: McpExecutionApprovalScope & { toolCallId: string; now: Date }) {
+  async consume(input: McpExecutionApprovalScope & { approvalId: string; bindingValidAt: Date; toolCallId: string; now: Date }) {
     const updated = await prisma.mcpExecutionApproval.updateMany({
       where: {
+        id: input.approvalId,
+        requestedById: input.actorUserId,
         tenantId: input.tenantId,
         workspaceId: input.workspaceId,
         assistantId: input.assistantId,
@@ -331,6 +341,8 @@ export const mcpExecutionApprovalRepository = {
             isEnabled: true,
             deletedAt: null,
             metadata: { path: ['readOnly'], equals: true },
+            updatedAt: { lte: input.bindingValidAt },
+            policies: { some: { allowRuntimeExecution: true, sandboxOnly: false, blockedByDefault: false, updatedAt: { lte: input.bindingValidAt } } },
           },
         },
         server: {
@@ -339,6 +351,7 @@ export const mcpExecutionApprovalRepository = {
             tenantId: input.tenantId,
             workspaceId: input.workspaceId,
             serverType: { in: ['remote', 'external'] },
+            updatedAt: { lte: input.bindingValidAt },
             status: 'active',
             trustLevel: 'trusted',
             riskLevel: 'low',
@@ -353,19 +366,21 @@ export const mcpExecutionApprovalRepository = {
             assistantId: input.assistantId,
             mcpServerId: input.mcpServerId,
             mcpToolId: input.mcpToolId,
-            isEnabled: true,
-            mode: 'enabled_placeholder',
+            OR: mcpExecutionApprovalBindingStates,
+            updatedAt: { lte: input.bindingValidAt },
           },
         },
       },
       data: {
         status: 'consumed',
         consumedAt: input.now,
+        consumedByToolCallId: input.toolCallId,
       },
     });
     if (updated.count !== 1) return null;
     return prisma.mcpExecutionApproval.findFirstOrThrow({
       where: {
+        id: input.approvalId,
         claimedByAgentRunId: input.agentRunId,
         status: 'consumed',
         consumedAt: input.now,

@@ -231,6 +231,7 @@ export const chatConversationsService = {
       {
         mode: 'published',
         input: input.input,
+        ...(input.mcpExecutionApprovalId ? { mcpExecutionApprovalId: input.mcpExecutionApprovalId } : {}),
         source: 'chat-conversation',
         metadata: {
           origin: 'chat-conversation',

@@ -125,6 +125,15 @@ export const mcpServerUpdateSchema = z.object({
   message: 'Informe ao menos uma propriedade para atualizar.',
 });
 
+export const mcpServerGovernanceClassificationSchema = z.object({
+  expectedUpdatedAt: z.string().datetime(),
+  confirmClassification: z.literal(true),
+  reason: z.string().trim().min(8).max(500),
+}).strict();
+
+export type McpServerGovernanceClassificationInput =
+  z.infer<typeof mcpServerGovernanceClassificationSchema>;
+
 export const mcpServerChildParamsSchema = z.object({
   id: z.string().uuid(),
 });
@@ -157,6 +166,21 @@ export const mcpToolUpdateSchema = z.object({
 }).strict().refine((input) => Object.keys(input).length > 0, {
   message: 'Informe ao menos uma propriedade para atualizar.',
 });
+
+export const mcpToolGovernanceEligibilitySchema = z.object({
+  expectedRevision: z.string().regex(/^[a-f0-9]{64}$/),
+  confirmEligibility: z.literal(true),
+  reason: z.string().trim().min(8).max(500),
+}).strict();
+
+export type McpToolGovernanceEligibilityInput = z.infer<typeof mcpToolGovernanceEligibilitySchema>;
+
+export const mcpGovernanceRevocationSchema = z.object({
+  confirmRevocation: z.literal(true),
+  reason: z.string().trim().min(8).max(500),
+}).strict();
+
+export type McpGovernanceRevocationInput = z.infer<typeof mcpGovernanceRevocationSchema>;
 
 export const mcpToolParamsSchema = z.object({
   toolId: z.string().uuid(),

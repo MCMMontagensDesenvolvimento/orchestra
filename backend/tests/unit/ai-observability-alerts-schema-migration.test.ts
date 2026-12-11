@@ -25,9 +25,9 @@ function modelBlock(modelName: string) {
 describe('AI observability alert rules migration 12D', () => {
   it('creates the alert rule model with bigint threshold and soft delete', () => {
     const model = modelBlock('AiObservabilityAlertRule');
-    expect(model).toContain('thresholdValue    BigInt');
-    expect(model).toContain('cooldownMinutes   Int?');
-    expect(model).toContain('deletedAt         DateTime?');
+    expect(model).toMatch(/^[ \t]*thresholdValue[ \t]+BigInt(?=[ \t]|$)/m);
+    expect(model).toMatch(/^[ \t]*cooldownMinutes[ \t]+Int\?(?=[ \t]|$)/m);
+    expect(model).toMatch(/^[ \t]*deletedAt[ \t]+DateTime\?(?=[ \t]|$)/m);
     expect(model).toContain('@@map("ai_observability_alert_rules")');
   });
 

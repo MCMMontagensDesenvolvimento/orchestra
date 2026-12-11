@@ -1,3 +1,4 @@
+import { McpExecutionApprovalsControl } from '@/components/shared/McpExecutionApprovalsControl';
 /* ORCHESTRA IA - Etapa 08.4 */
 /* ORCHESTRA IA - Etapa 08.3.2 */
 import './assistant-dialogs.css';
@@ -1550,6 +1551,7 @@ ${tools.map(mcpToolPromptLine).join('\n') || '- Nenhuma'}`;
 
         {activeTab === 'tools' && (
           <div className="space-y-4">
+            {session?.permissions.includes('mcp.execution_approvals.read') && <McpExecutionApprovalsControl key={assistant.id} assistantId={assistant.id} versionId={assistant.activePublication?.assistantVersionId ?? ''} userId={session.user.id} permissions={session.permissions} />}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-sm font-semibold">

@@ -7,8 +7,12 @@ habilitar flags ou executar MCP remoto.
 
 `McpExecutionApproval` é uma autorização humana específica para uma única tool MCP,
 uma versão publicada de um Assistant e exatamente um `AgentRun`. Ela não habilita
-server, tool, binding, policy, runtime ou egress. O grant só tem efeito quando todos os
-demais gates continuam válidos.
+server, tool, binding, policy, runtime ou egress permanentemente. Um binding exato
+`isEnabled=false`, `mode=disabled`, `requiresApprovalOverride=true` pode participar
+exclusivamente do run aprovado. Execução genérica continua bloqueada. O grant só tem
+efeito quando todos os demais gates continuam válidos: inclusive tool habilitada e
+policy com `allowRuntimeExecution=true`, `sandboxOnly=false`, `blockedByDefault=false`.
+Materializar uma tool não abre esses gates.
 
 O fluxo permanece:
 
@@ -82,7 +86,12 @@ tem estados, TTL, escopo e semântica one-shot próprios.
 `createAgentRunSchema` aceita somente `mcpExecutionApprovalId` opcional; `mcpToolId`
 separado é rejeitado. Depois do precheck estrutural de um run `published`, o backend
 gera o `runId` e tenta o claim condicionado a tenant, workspace, Assistant, versão,
-server, tool, binding, status `approved`, TTL vigente e ausência de claim anterior.
+server, tool, binding, usuário solicitante/executor, status `approved`, TTL vigente e
+ausência de claim anterior. O executor deve ser o solicitante da autorização; o
+aprovador pode ser outro usuário. Claim e consumo aceitam o binding remoto habilitado
+legado ou o binding desabilitado com aprovação obrigatória. Ambos exigem tool exata.
+Edições/remoção lógica do binding posteriores à solicitação invalidam o grant, mediante
+revalidação de `updatedAt` também no update atômico. É necessária nova solicitação.
 
 O índice único de `claimedByAgentRunId` e o `updateMany` com `count === 1` impedem corrida
 e reutilização. Falha produz um `AgentRun` `blocked` com
@@ -99,16 +108,53 @@ O contexto interno distingue `requiresApprovalByPolicy` de
 grant claimed pertencer ao run atual e todos os gates de risco, READ-ONLY, binding,
 server e policy continuarem válidos.
 
+A consulta do contexto inclui, além dos bindings habilitados, apenas o ID do binding
+do grant reivindicado. Isso também vale para o contexto pré-carregado durante RAG.
+O contexto confere o escopo e o executor antes de aceitar a exceção ao modo `disabled`.
+O builder existente então produz o descriptor sem exportar os dados da autorização.
+
 O spec do Agno permanece mínimo: usa `approvalRequired=false` depois da resolução no
 control plane, mas não carrega approval ID, identidade do aprovador ou dados do grant.
 Esse boolean não é autoridade. O Tool Gateway consulta novamente o
 `McpExecutionApproval` claimed pelo `agentRunId` e pelo escopo completo.
 
-Imediatamente antes de `McpRemoteClient.executeTool`, o gateway troca atomicamente
-`claimed -> consumed`. Se nenhuma linha for afetada, retorna `approval_required`, mantém
-`externalMcpCalled=false` e não toca o transporte. Falha posterior de transporte não
-restaura o grant. Depois de persistir `McpToolCall`, o UUID é correlacionado em
-`consumedByToolCallId` em best effort, deliberadamente sem FK nesta fase.
+Após os checks do client e a resolução de egress, um callback interno do gateway
+recarrega o run, sua identidade e a governança. Alterações no snapshot usado pelo
+client bloqueiam a tentativa. Imediatamente antes de entrar no transporte, o backend
+revalida o grant e troca atomicamente `claimed -> consumed`, incluindo TTL, escopo,
+executor, binding, servidor e policy da tool. Nenhum callback é serializado para Agno
+ou MCP. Se nenhuma linha for afetada, retorna `approval_required` e não toca o
+transporte. O UUID determinístico da chamada é gravado em `consumedByToolCallId` no
+mesmo update atômico, sem FK. O registro `McpToolCall` com seus eventos continua sendo
+gravado após sucesso do transporte. Falha de transporte, auditoria ou persistência
+posterior ao consumo não restaura o grant nem permite outra tentativa externa.
+
+## Regressão da integração entre binding e gateway
+
+`backend/tests/runtime/runtime-mcp-approved-flow.test.ts` exercita serviços e
+repositories reais com PostgreSQL descartável. Apenas Agno e o transporte MCP são
+simulados; DNS também é controlado, sem rede externa. A suíte cobre materialização,
+criação/atualização do binding fechado, aprovação, AgentRun, consulta/contexto,
+descriptor, gateway, consumo e persistência/auditoria. Uma segunda conexão verifica
+o consumo já commitado antes de entrar no transporte simulado. Também cobre corridas
+reais de claim/consumo, escopo divergente, replay, remoção lógica, expiração durante
+egress, falhas de configuração/policy/schema/segredo e persistência.
+
+Para executar, prepare um PostgreSQL descartável com a extensão `vector` e aplique
+o schema do repositório somente nesse banco (`prisma db push --skip-generate`). Em
+`backend`, execute:
+
+```sh
+MCP_APPROVAL_TEST_DATABASE_URL="$DISPOSABLE_DATABASE_URL" npm test -- --run tests/runtime/runtime-mcp-approved-flow.test.ts
+npm test -- --run
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Sem `MCP_APPROVAL_TEST_DATABASE_URL`, somente a suíte PostgreSQL é ignorada. Os testes
+habilitam flags apenas em memória e restauram a configuração ao terminar; não usam
+segredos reais nem alteram configuração de produção.
 
 ## Auditoria
 
